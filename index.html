@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<title>Календарь сборов</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&family=Literata:opsz,wght@7..72,400;7..72,700&display=swap" rel="stylesheet">
+<style>
+/* VOICE calm working tool for a church editor; few hues, air, exact dates
+   IDEA a printed church wall calendar: large serif numerals, feasts in liturgical crimson
+   PICTURE the dark "next action" slab + a month strip with every collection laid on the days
+   COLOUR white ground, ink #1c1b1a, crimson #a3191f for feasts and dates, gold #a07a1c for "needs confirmation", green for sent
+   TYPE Literata (numerals, titles) + Golos Text (text)
+   LAYOUT desktop: main column + sticky month panel on the right; phone: slab, month panel, strip, timeline */
+:root{color-scheme:light;--bg:#ffffff;--ink:#1c1b1a;--mut:#6e6a66;--faint:#9a958f;--line:#e8e4df;--panel:#f7f5f2;--red:#a3191f;--redsoft:#fbeeee;--gold:#8a6512;--goldsoft:#f8f0dc;--green:#2c6b3c;--greensoft:#e6f2e9;--slab:#1f1d1b;--slabink:#f4efe8;--slabmut:#b9b0a5;--slabgold:#e3b862}
+:root[data-theme]{color-scheme:light}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Golos Text",system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1180px;margin:0 auto;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+.serif{font-family:Literata,Georgia,serif}
+header.top{border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top,0px)}
+.bar{display:flex;align-items:center;gap:14px;padding-block:14px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:12px;margin-right:auto}
+.brand svg{flex:none}
+.brand h1{font-family:Literata,Georgia,serif;font-size:24px;line-height:1.05;letter-spacing:-.01em;margin:0;font-weight:700}
+.brand p{margin:2px 0 0;font-size:13px;color:var(--mut)}
+.store{display:flex;align-items:flex-start;gap:8px;font-size:13px;color:var(--mut);max-width:440px;line-height:1.35}
+.store::before{content:"";flex:none;width:9px;height:9px;border-radius:50%;background:var(--faint);margin-top:4px}
+.store.cloud::before{background:var(--green)}.store.local::before{background:var(--gold)}
+.store b{color:var(--ink);font-weight:600}
+nav.tabs{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}
+nav.tabs button{flex:none;background:none;border:0;border-bottom:2px solid transparent;border-radius:0;padding:10px 14px 12px;min-height:44px;color:var(--mut);font-weight:500;font-size:15px}
+nav.tabs button:hover{color:var(--ink);border-color:var(--line)}
+nav.tabs button[aria-current=true]{color:var(--ink);border-color:var(--red);font-weight:600}
+main{padding-block:24px 72px}
+h2{font-family:Literata,Georgia,serif;font-size:26px;line-height:1.1;margin:32px 0 12px;letter-spacing:-.01em}
+h2:first-child{margin-top:4px}
+h3{font-size:19px;margin:0;line-height:1.25;font-weight:700}
+button,.btn{font:inherit;font-size:15px;font-weight:600;min-height:44px;padding:9px 16px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;transition:background .15s,border-color .15s}
+button:hover,.btn:hover{border-color:var(--faint);background:var(--panel)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+button.pri{background:var(--ink);border-color:var(--ink);color:#fff}button.pri:hover{background:#000}
+button.ok{background:var(--greensoft);border-color:transparent;color:var(--green)}button.ok:hover{background:#d6eadb}
+button.ghost{border-color:transparent;background:none;color:var(--mut);padding-inline:10px}button.ghost:hover{color:var(--ink);background:var(--panel)}
+button.danger{color:var(--red);border-color:transparent;background:none}
+button.link{border:0;background:none;padding:4px 2px;color:var(--red);min-height:32px;text-decoration:underline;text-underline-offset:3px}
+input,select,textarea{font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);max-width:100%}
+input:hover,select:hover,textarea:hover{border-color:var(--faint)}
+textarea{width:100%;min-height:90px}
+label{display:block;font-size:13px;color:var(--mut);margin:12px 0 5px;font-weight:500}
+.layout{display:grid;gap:24px}
+@media(min-width:980px){.layout{grid-template-columns:minmax(0,1fr) 330px;align-items:start;row-gap:8px}.hero{grid-column:1;grid-row:1}.side{grid-column:2;grid-row:1/span 2;position:sticky;top:16px}.mainc{grid-column:1;grid-row:2}}
+.slab{background:var(--slab);color:var(--slabink);border-radius:18px;padding:24px 26px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 24px}
+.slab .date{grid-row:span 3;text-align:center;min-width:84px;padding-top:2px}
+.slab .date .n{font-family:Literata,Georgia,serif;font-size:76px;line-height:.85;font-weight:700;color:var(--slabgold);letter-spacing:-.03em}
+.slab .date .m{font-size:15px;font-weight:600;margin-top:6px}.slab .date .w{font-size:13px;color:var(--slabmut)}
+.slab .k{font-size:13px;color:var(--slabmut);font-weight:500;margin:0}
+.slab .k b{color:var(--slabgold);font-weight:600}
+.slab .big{font-family:Literata,Georgia,serif;font-size:clamp(22px,2.6vw,30px);line-height:1.15;font-weight:700;margin:0;letter-spacing:-.01em}
+.slab .big span{font-weight:400;color:var(--slabmut)}
+.slab .meta{margin:4px 0 0;color:var(--slabink);font-size:15px}
+.slab .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.slab button{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.16);color:var(--slabink)}
+.slab button:hover{background:rgba(255,255,255,.16)}
+.slab button.pri{background:var(--slabgold);border-color:var(--slabgold);color:#1f1d1b}
+.slab .sub{grid-column:1/-1;border-top:1px solid rgba(255,255,255,.12);margin-top:16px;padding-top:12px;font-size:14px;color:var(--slabmut)}
+.slab .sub b{color:var(--slabink);font-weight:600}
+.slab.ask{background:var(--goldsoft);color:var(--ink)}
+.slab.ask .date .n{color:var(--gold)}.slab.ask .k,.slab.ask .date .w,.slab.ask .big span{color:var(--mut)}.slab.ask .k b{color:var(--gold)}
+.slab.ask button{background:#fff;border-color:var(--line);color:var(--ink)}.slab.ask button.pri{background:var(--ink);border-color:var(--ink);color:#fff}
+.slab+.slab{margin-top:12px}
+@media(max-width:560px){.slab{padding:20px;grid-template-columns:minmax(0,1fr)}.slab .date{grid-row:auto;display:flex;align-items:baseline;gap:10px;text-align:left}.slab .date .n{font-size:56px}.slab .date .m{margin:0}.slab .row button{flex:1 1 140px}}
+.side{background:var(--panel);border-radius:18px;padding:18px}
+.mnav{display:flex;align-items:center;gap:6px}
+.mnav h2{margin:0;flex:1;text-align:center;font-size:23px;white-space:nowrap}
+.mnav button{width:44px;padding:0;font-size:20px;background:#fff}
+.nums{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0 4px}
+.num{background:#fff;border-radius:12px;padding:12px 12px 10px}
+.num b{font-family:Literata,Georgia,serif;font-size:40px;line-height:1;display:block;font-weight:700}
+.num b small{font-size:18px;color:var(--faint);font-weight:400}
+.num span{font-size:13px;color:var(--mut);line-height:1.3;display:block;margin-top:4px}
+.num.goal b{color:var(--red)}
+.side select{width:100%;background:#fff}
+.side .acts{margin-top:12px}.side .acts button{flex:1 1 auto;background:#fff}
+.calstat{font-size:13px;color:var(--mut);margin-top:14px;padding-top:12px;border-top:1px solid var(--line);line-height:1.4}
+.calstat b{color:var(--ink)}.calstat.miss b{color:var(--gold)}
+.note{border-radius:14px;padding:14px 16px;margin:12px 0;font-size:15px;line-height:1.45}
+.note b{font-weight:600}
+.note.warn{background:var(--goldsoft)}.note.info{background:var(--panel)}.note.bad{background:var(--redsoft)}
+.note .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.strip{margin:22px 0 6px}
+.strip .hd{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:8px;flex-wrap:wrap}
+.strip .hd b{font-size:15px}
+.vt{display:flex;background:var(--panel);border-radius:10px;padding:3px}
+.vt button{min-height:34px;padding:4px 12px;border:0;background:none;font-size:14px;color:var(--mut);border-radius:8px}
+.vt button[aria-pressed=true]{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+@media(max-width:760px){.vt{display:none}}
+.ribbon{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));row-gap:6px;padding:10px 0 4px}
+.rd{text-align:center;font-size:12px;color:var(--faint);padding:4px 0;border-radius:6px;font-variant-numeric:tabular-nums}
+.rd.we{color:var(--red);opacity:.7}.rd.td{background:var(--red);color:#fff;opacity:1;font-weight:700}
+.rb{grid-row:2;min-height:34px;margin:0 1px;padding:0 8px;border-radius:8px;font-size:13px;font-weight:600;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border:1px solid var(--ink);background:#fff;color:var(--ink)}
+.rb.conf{background:var(--ink);color:#fff}.rb.sent{background:var(--greensoft);border-color:var(--green);color:var(--green)}.rb.prop{border-style:dashed}
+.rb.in{border-top-left-radius:0;border-bottom-left-radius:0;border-left-width:0}.rb.out{border-top-right-radius:0;border-bottom-right-radius:0;border-right-width:0}
+.rb:hover{filter:brightness(.96)}
+.rf{grid-row:3;justify-self:center;width:9px;height:9px;background:var(--red);transform:rotate(45deg);margin-top:2px}
+.feastlist{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;color:var(--mut);margin-top:6px}
+.feastlist span b{color:var(--red);font-weight:600}
+@media(max-width:600px){.rd span{display:none}.rd.k span,.rd.td span{display:inline}.rb{padding:0 4px;font-size:12px}}
+.tl{margin-top:8px}
+.item{display:grid;grid-template-columns:76px 22px minmax(0,1fr);column-gap:12px}
+.item .d{text-align:right;padding-top:18px}
+.item .d .n{font-family:Literata,Georgia,serif;font-size:42px;line-height:.9;font-weight:700;letter-spacing:-.02em}
+.item .d .m{font-size:14px;font-weight:600;margin-top:4px}.item .d .w{font-size:13px;color:var(--mut)}
+.item .d.past .n,.item .d.past .m{color:var(--faint)}.item .d .from{font-size:13px;color:var(--mut);line-height:1.3;font-weight:500}
+.item .rail{position:relative}
+.item .rail::before{content:"";position:absolute;left:10px;top:0;bottom:0;width:2px;background:var(--line)}
+.item:first-child .rail::before{top:28px}.item:last-child .rail::before{bottom:calc(100% - 28px)}
+.item .rail i{position:absolute;left:4px;top:24px;width:14px;height:14px;border-radius:50%;background:#fff;border:2px solid var(--ink)}
+.item.sent .rail i{background:var(--green);border-color:var(--green)}.item.conf .rail i{background:var(--ink)}
+.item .body{padding:16px 0 22px;border-bottom:1px solid var(--line)}
+.item:last-child .body{border-bottom:0}
+.item.flash .body{animation:fl 1.2s}
+@keyframes fl{0%{background:var(--goldsoft)}100%{background:transparent}}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+.tag{font-size:12px;font-weight:600;border-radius:999px;padding:3px 10px;background:var(--panel);color:var(--mut)}
+.tag.sent{background:var(--greensoft);color:var(--green)}.tag.conf{background:var(--ink);color:#fff}.tag.pin{background:var(--goldsoft);color:var(--gold)}.tag.cont{background:#fff;color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
+.item h3 .pl{font-weight:400;color:var(--mut)}
+.facts{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:5px 16px;margin:12px 0 10px;font-size:15px}
+.facts dt{color:var(--mut)}.facts dd{margin:0}
+.feast{color:var(--red);font-weight:600}
+.need{color:var(--gold);font-weight:600}
+.why{font-size:14px;line-height:1.5;margin:0 0 6px;color:var(--mut);max-width:68ch}
+.why b{color:var(--ink);font-weight:600}
+.src{font-size:12px;color:var(--faint);overflow-wrap:anywhere;margin:0 0 10px}
+.src a{color:var(--faint)}
+.acts{display:flex;flex-wrap:wrap;gap:6px}
+@media(max-width:560px){.item{grid-template-columns:52px 18px minmax(0,1fr);column-gap:8px}.item .d .n{font-size:32px}.item .rail::before{left:8px}.item .rail i{left:2px}.facts{grid-template-columns:minmax(0,1fr);gap:0}.facts dt{margin-top:6px;font-size:13px}.acts button:not(.ghost){flex:1 1 140px}}
+.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.grid .h{font-size:12px;color:var(--mut);padding:4px 6px;font-weight:600}
+.grid .c{min-height:108px;padding:6px;border-radius:10px;background:var(--panel);font-size:12px;line-height:1.25}
+.grid .c.o{background:none}.grid .c.t{box-shadow:inset 0 0 0 2px var(--red)}
+.grid .dn{font-family:Literata,Georgia,serif;font-weight:700;font-size:16px}
+.grid .fe{color:var(--red);font-weight:600;margin-top:3px}
+.grid .bar{margin-top:4px;padding:3px 6px;border-radius:6px;background:#fff;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border:1px dashed var(--faint)}
+.grid .bar.s{background:var(--ink);color:#fff;font-weight:600;border:0}
+.panel{background:var(--panel);border-radius:18px;padding:6px 20px;margin-top:8px}
+.dir{border-bottom:1px solid var(--line)}
+.dir:last-child{border-bottom:0}
+.dir summary{cursor:pointer;list-style:none;padding:16px 0;display:flex;align-items:baseline;gap:6px 12px;flex-wrap:wrap}
+.dir summary::-webkit-details-marker{display:none}
+.dir summary b{font-family:Literata,Georgia,serif;font-size:20px}
+.dir summary span{color:var(--mut);font-size:14px}
+.dir summary em{font-style:normal;margin-left:auto;font-size:13px;color:var(--mut)}
+.dir[open] summary em{color:var(--red)}
+.dir form{padding-bottom:18px}
+.f2{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:0 16px}
+.f2 input,.f2 select{width:100%;background:#fff}
+.panel input,.panel textarea,.panel select{background:#fff}
+.check{display:flex;align-items:center;gap:10px;font-size:15px;color:var(--ink);margin-top:14px}
+.check input{width:20px;height:20px;margin:0}
+.hint{font-size:14px;color:var(--mut);margin:4px 0 8px;max-width:72ch}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;color:var(--mut);font-weight:600}
+.scroll{overflow-x:auto}
+pre{overflow-x:auto}
+.modal{position:fixed;inset:0;background:rgba(28,27,26,.45);display:flex;align-items:flex-end;justify-content:center;z-index:10;padding:12px}
+.modal>div{background:var(--bg);border-radius:20px;padding:22px;max-width:560px;width:100%;max-height:90vh;overflow:auto;margin-bottom:env(safe-area-inset-bottom,0px);box-shadow:0 20px 60px rgba(0,0,0,.25)}
+.modal select,.modal input{width:100%}
+@media(min-width:700px){.modal{align-items:center}}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:#fff;padding:11px 18px;border-radius:12px;z-index:20;font-size:14px;max-width:90vw;box-shadow:0 8px 24px rgba(0,0,0,.2)}
+.empty{color:var(--mut);padding:24px 0}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+button.sm{min-height:36px;padding:6px 12px;font-size:14px}
+.chip{display:inline-block;font-size:12px;font-weight:600;border-radius:999px;padding:2px 9px;white-space:nowrap;vertical-align:1px}
+.chip.ok{background:var(--greensoft);color:var(--green)}.chip.need{background:var(--goldsoft);color:var(--gold)}.chip.bad{background:var(--redsoft);color:var(--red)}.chip.mute{background:var(--panel);color:var(--mut)}
+.man{font-size:11px;font-weight:600;color:var(--gold);background:var(--goldsoft);border-radius:6px;padding:1px 6px;white-space:nowrap}
+.mut{color:var(--mut)}
+.undec{margin-top:12px;border:1px solid var(--line);border-radius:16px;padding:12px 14px;display:grid;gap:8px}
+.undec>b{font-size:14px}
+.undec.calm{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;color:var(--mut);font-size:14px}.undec.calm b{color:var(--ink)}
+.urow{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:10px;align-items:center;font-size:14px}
+.ud{font-family:Literata,Georgia,serif;font-weight:700;color:var(--red);white-space:nowrap}
+.ut .chip{margin-left:4px}
+@media(max-width:560px){.urow{grid-template-columns:50px minmax(0,1fr)}.urow button{grid-column:2;justify-self:start}}
+.fpanel{margin-top:28px;border-top:2px solid var(--ink);padding-top:12px}
+.fpanel h3{font-family:Literata,Georgia,serif;font-size:21px;margin-bottom:4px}
+.frow{display:grid;grid-template-columns:60px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.fd{font-family:Literata,Georgia,serif;font-weight:700;color:var(--red);white-space:nowrap}
+.ft b{font-weight:600}.ft small{display:block;color:var(--mut);font-size:13px}
+.fs{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:flex-end}
+@media(max-width:700px){.frow{grid-template-columns:52px minmax(0,1fr)}.fs{grid-column:2;justify-content:flex-start}}
+.opts{display:grid;gap:8px;margin-top:10px}.opt{background:#fff;border-radius:10px;padding:10px 12px}.opt p{margin:0 0 8px}
+.flashn{animation:fl 1.4s}
+.linkask{background:var(--goldsoft);border-radius:12px;padding:12px 14px;margin:2px 0 12px;font-size:15px}.linkask p{margin:0 0 10px}
+.tag.need{background:var(--goldsoft);color:var(--gold)}
+.item.needd .rail i{border-color:var(--gold);border-style:dashed}
+.rb.need{border-color:var(--gold);color:var(--gold);border-style:dashed;background:var(--goldsoft)}
+.rf.lo{opacity:.3}
+.pick{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;text-align:left;margin-top:8px}
+.pick small{font-weight:400;color:var(--mut)}.pick em{font-style:normal;font-size:12px;color:var(--green)}
+.mstat{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px;margin:12px 0}
+.ms{background:var(--panel);border-radius:10px;padding:6px 8px;font-size:12px;color:var(--mut)}.ms b{display:block;color:var(--ink);font-size:14px}
+.ms.full{background:var(--greensoft)}.ms.none,.ms.part{background:var(--goldsoft)}
+.mnav.cal{max-width:320px;margin-top:8px}
+.side label{margin-top:12px}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <div class="bar">
+    <div class="brand"><svg width="30" height="40" viewBox="0 0 30 40" aria-hidden="true"><g fill="#a3191f"><rect x="13" y="0" width="4" height="40" rx="1"/><rect x="8" y="5" width="14" height="3.4" rx="1"/><rect x="2" y="12" width="26" height="4" rx="1"/><rect x="7" y="27" width="16" height="3.4" rx="1" transform="rotate(-18 15 28.7)"/></g></svg>
+      <div><h1>Календарь сборов</h1><p>Молитвы на все случаи жизни</p></div></div>
+    <div id="store" class="store">Загрузка плана…</div>
+  </div>
+  <nav class="tabs" id="tabs"><button data-tab="plan">План</button><button data-tab="dirs">Направления</button><button data-tab="cal">Церковный календарь</button><button data-tab="data">Данные и настройки</button></nav>
+</div></header>
+<main id="app" class="wrap"><p class="empty">Загрузка плана…</p></main>
+<div id="modal" class="modal" hidden></div>
+<div id="toast" class="toast" hidden></div>
+<script src="core.js"></script>
+<script src="tg.js"></script>
+<script>
+{
+const C = Core, D = C.D;
+const LS = 'kalendar-sborov-v1';
+let st = null, M = null, tab = 'plan', view = 'list';
+const store = { mode: 'init', ref: null, writing: false, pending: false, err: null };
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const today = () => (st && D.ok(st.settings.todayOverride) ? st.settings.todayOverride : D.today());
+const lsGet = () => { try { return JSON.parse(localStorage.getItem(LS)); } catch (e) { return null; } };
+const lsSet = s => { try { localStorage.setItem(LS, JSON.stringify(s)); } catch (e) {} };
+try { view = localStorage.getItem(LS + '-view') || 'list'; } catch (e) {}
+
+function toast(t) { const el = $('#toast'); el.textContent = t; el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => el.hidden = true, 3200); }
+function migrate(s) {
+  if (!s || !Array.isArray(s.directions) || !Array.isArray(s.collections)) throw new Error('Это не файл плана.');
+  const b = C.seed();
+  s.settings = Object.assign({}, b.settings, s.settings || {});
+  s.calendar = s.calendar || { entries: [], months: {} }; s.reports = s.reports || {}; s.built = s.built || {};
+  return C.upgrade(s);
+}
+
+/* ---------- Хранение ---------- */
+let saveT;
+function save() {
+  st.updatedAt = Date.now(); lsSet(st);
+  if (store.ref) { clearTimeout(saveT); saveT = setTimeout(flush, 400); }
+  renderStore();
+}
+async function flush() {
+  if (!store.ref) return;
+  if (store.writing) { store.pending = true; return; }
+  store.writing = true;
+  try { await store.ref.set({ json: JSON.stringify(st), updatedAt: st.updatedAt }); store.err = null; }
+  catch (e) { store.err = (e && e.code) || 'error'; if (store.err === 'invalid_argument' || store.err === 'revoked') { store.mode = 'local'; store.ref = null; } }
+  store.writing = false; renderStore();
+  if (store.pending) { store.pending = false; flush(); }
+}
+function renderStore() {
+  const el = $('#store');
+  if (store.mode === 'tg') { el.className = 'store cloud'; el.innerHTML = '<span><b>' + (store.writing ? 'Сохраняю…' : 'Сохранено в Telegram') + '</b> · один план на всех ваших устройствах</span>'; }
+  else if (store.mode === 'cloud') { el.className = 'store cloud'; el.innerHTML = '<span><b>' + (store.writing ? 'Сохраняю…' : 'Сохранено в аккаунте') + '</b> · один план на всех устройствах</span>'; }
+  else if (store.mode === 'local') { el.className = 'store local'; el.innerHTML = '<span><b>Только это устройство</b> · не синхронизируется, переносите экспортом' + (store.err ? ' (' + esc(store.err) + ')' : '') + '</span>'; }
+  else { el.className = 'store'; el.textContent = 'Подключаю хранилище…'; }
+}
+function start(s) {
+  st = migrate(s);
+  M = D.mo(today());
+  try { const h = location.hash.slice(1); if (['plan', 'dirs', 'cal', 'data'].includes(h)) tab = h; } catch (e) {}
+  ensureBuilt(); render(); renderStore();
+}
+async function boot() {
+  if (window.TgApp && TgApp.cloud) {
+    let remote = null;
+    try { remote = await TgApp.load(); } catch (e) { store.err = 'tg-load'; }
+    const local = lsGet();
+    let s0 = null;
+    if (remote) { try { s0 = JSON.parse(remote.json); } catch (e) {} }
+    if (local && (!s0 || (local.updatedAt || 0) > (s0.updatedAt || 0))) s0 = local;
+    store.mode = 'tg'; store.ref = { set: d => TgApp.save(d.json, d.updatedAt) };
+    start(s0 || C.seed());
+    if (!remote || remote.updatedAt !== st.updatedAt) { st.updatedAt = st.updatedAt || Date.now(); flush(); }
+    TgApp.onResume(async () => {
+      try { const r = await TgApp.load(); if (r && r.updatedAt > (st.updatedAt || 0)) { st = migrate(JSON.parse(r.json)); lsSet(st); render(); toast('План обновлён с другого устройства'); } } catch (e) {}
+    });
+    return;
+  }
+  if (!(window.claude && window.claude.use)) { store.mode = 'local'; start(lsGet() || C.seed()); return; }
+  let started = false;
+  const fallback = () => { if (started) return; started = true; store.mode = 'local'; start(lsGet() || C.seed()); };
+  const timer = setTimeout(fallback, 10000);
+  try {
+    const [db, user] = await Promise.all([claude.use('db'), claude.use('user')]);
+    const id = user ? await user.id() : null;
+    if (!db || !id) { clearTimeout(timer); fallback(); return; }
+    store.ref = db.doc('data/users/' + id + '/state');
+    store.ref.onSnapshot(snap => {
+      if (snap.metadata.fromCache) return;
+      clearTimeout(timer);
+      if (!started) {
+        started = true; store.mode = 'cloud';
+        if (snap.exists) { try { start(JSON.parse(snap.data().json)); return; } catch (e) {} }
+        const local = lsGet(); start(local || C.seed()); st.updatedAt = st.updatedAt || Date.now(); flush(); return;
+      }
+      if (snap.metadata.hasPendingWrites || !snap.exists) return;
+      const b = snap.data();
+      if (b.updatedAt > (st.updatedAt || 0)) { try { st = migrate(JSON.parse(b.json)); lsSet(st); render(); toast('План обновлён с другого устройства'); } catch (e) {} }
+    }, err => { clearTimeout(timer); store.err = err && err.code; store.ref = null; if (!started) fallback(); else { store.mode = 'local'; renderStore(); } });
+  } catch (e) { clearTimeout(timer); fallback(); }
+}
+
+/* ---------- Планирование ---------- */
+function ensureBuilt() { if (!st.built[M]) { st = C.buildMonth(st, M, today()); save(); } }
+function rebuild() { const before = JSON.stringify(st.collections); st = C.buildMonth(st, M, today()); save(); render(); toast(before === JSON.stringify(st.collections) ? 'Пересчитано: план не изменился' : 'План пересчитан. Отправленные, начатые и закреплённые сборы сохранены'); }
+const S = () => D.ms(M), E = () => D.me(M);
+const inMonth = c => c.send <= E() && c.end >= S();
+const coll = id => st.collections.find(c => c.id === id);
+
+/* ---------- Отрисовка ---------- */
+const MSHORT = ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
+let calY = null;
+const STATUS = {
+  planned: ['ok', 'Сбор запланирован'], 'need-dir': ['need', 'Нужно выбрать направление'], conflict: ['bad', 'Конфликт дат'],
+  skipped: ['mute', 'Пропущен по вашему решению'], minor: ['mute', 'Не главный для проекта'], past: ['mute', 'Прошёл'], unplanned: ['need', 'Ещё не спланирован']
+};
+function render() {
+  document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-current', b.dataset.tab === tab));
+  const app = $('#app');
+  app.innerHTML = tab === 'plan' ? planView() : tab === 'dirs' ? dirsView() : tab === 'cal' ? calView() : dataView();
+}
+function occasion(c) {
+  const f = c.feastId && C.feastById(st, c.feastId);
+  if (!f) return 'Плановый сбор, без привязки к праздникам';
+  return (c.link === 'choice' ? 'Ваш выбор к празднику: ' : 'Повод: ') + f.title + ', ' + C.fmtD(f.date);
+}
+function rel(d) { const n = D.diff(d, today()); return n === 0 ? 'сегодня' : n === 1 ? 'завтра' : n < 0 ? Math.abs(n) + ' дн. назад' : 'через ' + n + ' дн.'; }
+function dateBox(s) { return `<div class="date"><div class="n">${+s.slice(8)}</div><div class="m">${esc(C.MGEN[+s.slice(5, 7) - 1])}</div><div class="w">${esc(C.WD[D.wd(s)])}</div></div>`; }
+function dirHead(c) { const t = C.collTitle(st, c); return `${esc(t.main)}${t.sub ? ` <span>— ${esc(t.sub)}</span>` : ''}`; }
+function chip(s) { const x = STATUS[s] || ['mute', s]; return `<span class="chip ${x[0]}">${esc(x[1])}</span>`; }
+function man(c, k) { return c.manual && c.manual[k] ? ' <span class="man">задано вручную</span>' : ''; }
+function statusAction(f, s) {
+  if (s.s === 'need-dir') return `<button class="pri sm" data-a="pickdir" data-id="${esc(s.c.id)}">Выбрать направление</button>`;
+  if (s.s === 'conflict') return `<button class="pri sm" data-a="openconf" data-m="${esc(s.M)}" data-f="${esc(f.id)}">Открыть конфликт</button>`;
+  if (s.s === 'unplanned') return `<button class="sm" data-a="goto" data-m="${esc(s.M)}">Спланировать ${esc(C.MNOM[+s.M.slice(5) - 1])}</button>`;
+  if (s.s === 'planned') return `<button class="ghost sm" data-a="goto" data-m="${esc(D.mo(s.c.send))}" data-id="${esc(s.c.id)}">К карточке</button>`;
+  return '';
+}
+function nextBlock() {
+  const T = today(), all = st.collections.slice().sort((a, b) => a.send < b.send ? -1 : 1);
+  const over = all.filter(c => c.status !== 'sent' && c.send < T && c.end >= D.add(T, -30));
+  const open = all.filter(c => c.status === 'sent' && c.send <= T && c.end >= T);
+  const nx = all.find(c => c.status !== 'sent' && c.send >= T);
+  let h = '';
+  over.forEach(c => {
+    h += `<section class="slab ask" aria-label="Требует ответа">${dateBox(c.send)}<p class="k"><b>Рассылку пора было отправить</b> · ${esc(rel(c.send))}</p><p class="big">${dirHead(c)}</p><div><p class="meta">${esc(occasion(c))}. Сам я не отмечаю рассылку отправленной.</p><p class="meta"><b>Уже отправлена?</b></p><div class="row"><button class="pri" data-a="sent" data-id="${esc(c.id)}">Да, отправлена</button><button data-a="edit" data-id="${esc(c.id)}">Нет — перенести</button></div></div></section>`;
+  });
+  const sub = open.map(c => `Сейчас идёт сбор: <b>${esc(C.collTitle(st, c).main)}</b> — имена принимаются до <b>${esc(C.fmtD(c.end, true))}</b> включительно.`).join('<br>');
+  if (nx) h += `<section class="slab" aria-label="Ближайшая рассылка">${dateBox(nx.send)}<p class="k"><b>Ближайшая рассылка</b> · ${esc(rel(nx.send))}</p><p class="big">${nx.needDir ? 'Рассылка: ' : 'Отправить рассылку: '}${dirHead(nx)}</p><div><p class="meta">${esc(occasion(nx))}. Приём имён до ${esc(C.fmtD(nx.end))} включительно.</p><div class="row">${nx.needDir ? `<button class="pri" data-a="pickdir" data-id="${esc(nx.id)}">Выбрать направление</button>` : `<button class="pri" data-a="sent" data-id="${esc(nx.id)}">Отметить отправленной</button>`}${nx.status === 'proposed' && !nx.needDir ? `<button data-a="confirm" data-id="${esc(nx.id)}">Подтвердить</button>` : ''}<button data-a="goto" data-m="${esc(D.mo(nx.send))}" data-id="${esc(nx.id)}">Открыть в плане</button></div></div>${sub ? `<div class="sub">${sub}</div>` : ''}</section>`;
+  else if (sub) h += `<section class="slab"><p class="k" style="grid-column:1/-1"><b>Новых рассылок впереди нет</b></p><div class="sub" style="margin-top:0;border:0;padding-top:4px">${sub}</div></section>`;
+  if (!h) h = `<section class="slab"><p class="k" style="grid-column:1/-1"><b>Ближайшая рассылка</b></p><p class="big" style="grid-column:1/-1">Запланированных рассылок нет</p><p class="meta" style="grid-column:1/-1">Откройте следующий месяц — план построится сам.</p></section>`;
+  return h;
+}
+function undecidedBlock() {
+  const items = C.undecided(st, today(), 50);
+  if (!items.length) return `<section class="undec calm" aria-label="Важные праздники без решения"><b>Важные праздники без решения</b><span>Ближайшие 7 недель — всё решено.</span></section>`;
+  return `<section class="undec" aria-label="Важные праздники без решения"><b>Важные праздники без решения · ${items.length}</b>${items.map(x => `<div class="urow"><span class="ud">${+x.f.date.slice(8)} ${esc(MSHORT[+x.f.date.slice(5, 7) - 1])}</span><span class="ut">${esc(x.f.title)} ${chip(x.st.s)}</span>${statusAction(x.f, x.st)}</div>`).join('')}</section>`;
+}
+function sidePanel(list) {
+  const nNew = list.filter(c => D.mo(c.send) === M).length, nAct = list.length, tgt = +st.settings.target || 5, mode = st.settings.mode;
+  const cs = C.calStatus(st, M), last = (st.lastOfMonth || {})[M] || '';
+  return `<aside class="side"><div class="mnav"><button data-a="month" data-d="-1" aria-label="Предыдущий месяц">‹</button><h2>${esc(C.monthTitle(M))}</h2><button data-a="month" data-d="1" aria-label="Следующий месяц">›</button></div>
+  <div class="nums"><div class="num${mode === 'new' ? ' goal' : ''}"><b>${nNew}${mode === 'new' ? `<small> / ${tgt}</small>` : ''}</b><span>Новых рассылок</span></div><div class="num${mode === 'active' ? ' goal' : ''}"><b>${nAct}${mode === 'active' ? `<small> / ${tgt}</small>` : ''}</b><span>Активных сборов с учётом переходящих</span></div></div>
+  <label for="mode">Как считать цель</label><select id="mode"><option value="new"${mode === 'new' ? ' selected' : ''}>Пять новых рассылок в месяце</option><option value="active"${mode === 'active' ? ' selected' : ''}>Пять активных сборов, включая начатый в прошлом месяце</option></select>
+  <label for="lastdir">Последний сбор месяца</label><select id="lastdir"><option value="">Автоматически</option>${st.directions.filter(d => d.active !== false).map(d => `<option value="${esc(d.id)}"${d.id === last ? ' selected' : ''}>${esc(d.name)}</option>`).join('')}</select>
+  <div class="acts"><button data-a="rebuild">Пересчитать план</button><button data-a="add">Добавить сбор</button></div>
+  <p class="calstat${cs.code === 'none' || cs.code === 'part' ? ' miss' : ''}">${esc(cs.text)} <button class="link" data-a="tab" data-t="cal">Календарь</button></p></aside>`;
+}
+function strip(list) {
+  const s = S(), e = E(), n = D.diff(e, s) + 1, T = today();
+  let days = '';
+  for (let i = 0; i < n; i++) { const d = D.add(s, i), w = D.wd(d), key = i === 0 || (i + 1) % 5 === 0; days += `<div class="rd${w === 0 || w === 6 ? ' we' : ''}${d === T ? ' td' : ''}${key ? ' k' : ''}" style="grid-column:${i + 1}"><span>${i + 1}</span></div>`; }
+  const bars = list.map(c => {
+    const a = Math.max(0, D.diff(c.send, s)), b = Math.min(n - 1, D.diff(c.end, s)), t = C.collTitle(st, c).main;
+    const cls = c.needDir ? 'need' : c.status === 'sent' ? 'sent' : c.status === 'confirmed' ? 'conf' : 'prop';
+    return `<button class="rb ${cls}${c.send < s ? ' in' : ''}${c.end > e ? ' out' : ''}" style="grid-column:${a + 1}/${b + 2}" data-a="jump" data-id="${esc(c.id)}" title="${esc(t + ': ' + C.fmtR(c.send, c.end))}">${esc(c.needDir ? (C.feastById(st, c.feastId) || {}).col || 'Праздник' : C.dirName(st, c.dirId))}</button>`;
+  }).join('');
+  const fs = C.feastsIn(st, s, e);
+  const marks = fs.map(f => `<div class="rf${C.important(st, f) ? '' : ' lo'}" style="grid-column:${D.diff(f.date, s) + 1}" title="${esc(f.title)}"></div>`).join('');
+  return `<div class="ribbon" style="--n:${n}">${days}${bars}${marks}</div>`;
+}
+function feastPanel() {
+  const s = S(), e = E(), T = today();
+  const fs = C.feastsIn(st, s, e);
+  st.collections.filter(c => inMonth(c) && c.feastId && D.mo(c.feastId.slice(0, 10)) !== M).forEach(c => { const f = C.feastById(st, c.feastId); if (f && !fs.some(x => x.id === f.id)) fs.push(f); });
+  if (!fs.length) return `<div class="fpanel"><h3>Праздники месяца</h3><p class="hint">${esc(C.calStatus(st, M).text)}</p></div>`;
+  return `<div class="fpanel"><h3>Праздники месяца</h3>${fs.map(f => { const x = C.feastStatus(st, f, T); return `<div class="frow"><span class="fd">${+f.date.slice(8)} ${esc(MSHORT[+f.date.slice(5, 7) - 1])}</span><span class="ft"><b>${esc(f.title)}</b><small>${esc(C.TIER[f.tier] || '')}${C.prefOf(st, f).prefer.length ? ' · обычно: ' + esc(C.prefOf(st, f).prefer.map(id => C.dirName(st, id)).join(', ')) : ''}</small></span><span class="fs">${chip(x.s)}${statusAction(f, x)}<button class="ghost sm" data-a="feastcfg" data-f="${esc(f.id)}">Настроить</button></span></div>`; }).join('')}<p class="hint">${esc(C.calStatus(st, M).text)}</p></div>`;
+}
+function conflictBox(x, ci) {
+  return `<div class="note bad" id="conf-${esc(x.feastId || ci)}"><b>Конфликт дат.</b> ${esc(x.text)}${(x.options || []).length ? `<div class="opts">${x.options.map((o, oi) => `<div class="opt"><p>${esc(o.text)}</p><button class="pri sm" data-a="opt" data-ci="${ci}" data-oi="${oi}">Заменить — с моего согласия</button></div>`).join('')}</div>` : ''}<div class="row"><button class="ghost sm" data-a="feastcfg" data-f="${esc(x.feastId || '')}">Настроить праздник (можно пропустить)</button></div></div>`;
+}
+function planView() {
+  const r = st.reports[M] || {}, list = st.collections.filter(inMonth).sort((a, b) => a.send < b.send ? -1 : 1);
+  let main = '';
+  (r.conflicts || []).forEach((x, ci) => { if (x.kind !== 'shortfall') main += conflictBox(x, ci); });
+  const short = (r.conflicts || []).filter(x => x.kind === 'shortfall');
+  if (short.length || r.suggestion) main += `<div class="note warn">${short.map(x => `<b>Не всё помещается.</b> ${esc(x.text)}`).join(' ')}${r.suggestion ? `<p style="margin:10px 0 0"><b>Предлагаю:</b> ${esc(r.suggestion.text)}${st.settings.mode === 'new' ? ' Другой вариант — считать цель как «пять активных сборов».' : ''}</p><div class="row"><button class="pri" data-a="apply">Согласен, применить</button><button data-a="dismiss">Оставить как есть</button></div>` : ''}</div>`;
+  (r.notes || []).forEach(x => { main += `<div class="note info">${esc(x.text || x)}</div>`; });
+  const wide = window.matchMedia('(min-width:761px)').matches;
+  main += `<div class="strip"><div class="hd"><b>План месяца — ${esc(C.monthTitle(M).toLowerCase())}</b><div class="vt" role="group" aria-label="Вид"><button data-a="view" data-v="list" aria-pressed="${view === 'list'}">Список</button><button data-a="view" data-v="grid" aria-pressed="${view === 'grid'}">Календарь</button></div></div>`;
+  if (view === 'grid' && wide) main += gridView(list) + '</div>';
+  else main += strip(list) + '</div>' + (list.length ? `<div class="tl">${list.map(card).join('')}</div>` : '<p class="empty">В этом месяце сборов нет.</p>');
+  main += feastPanel();
+  return `<div class="layout"><div class="hero">${nextBlock()}${undecidedBlock()}</div>${sidePanel(list)}<div class="mainc">${main}</div></div>`;
+}
+function card(c) {
+  const d = C.dirById(st, c.dirId), f = c.feastId && C.feastById(st, c.feastId), T = today(), t = C.collTitle(st, c);
+  const carried = c.send < S(), goesOn = c.end > E();
+  const tags = [];
+  if (carried) tags.push(`<span class="tag cont">Продолжается с ${esc(C.MGEN[+c.send.slice(5, 7) - 1])}</span>`);
+  tags.push(c.status === 'sent' ? '<span class="tag sent">Отправлено</span>' : c.status === 'confirmed' ? '<span class="tag conf">Подтверждено</span>' : '<span class="tag">Предложено</span>');
+  if (c.needDir) tags.push('<span class="tag need">Нужно выбрать направление</span>');
+  if (C.isManual(c) || (c.pinned && c.status !== 'sent')) tags.push('<span class="tag pin">' + (C.isManual(c) ? 'Есть ручные правки' : 'Дата закреплена') + '</span>');
+  if (c.early > 0 && c.status === 'proposed') tags.push(`<span class="tag need">Старт раньше обычного на ${c.early} дн.</span>`);
+  if (goesOn) tags.push(`<span class="tag">Переходит на ${esc(C.MNOM[+D.shift(M, 1).slice(5) - 1])}</span>`);
+  const ho = C.handoverFor(st, c);
+  const dcol = carried
+    ? `<div class="d past" title="Рассылка была ${esc(C.fmtD(c.send))}"><div class="n">${+c.send.slice(8)}</div><div class="m">${esc(MSHORT[+c.send.slice(5, 7) - 1])}</div><div class="w">рассылка</div></div>`
+    : `<div class="d"><div class="n">${+c.send.slice(8)}</div><div class="m">${esc(MSHORT[+c.send.slice(5, 7) - 1])}</div><div class="w">${esc(C.WD[D.wd(c.send)])}</div></div>`;
+  let facts = '';
+  facts += f ? `<dt>Праздник</dt><dd class="feast">${esc(f.title)}, ${esc(C.fmtD(f.date))}${man(c, 'feast')}${c.link === 'choice' && d ? `<br><small class="mut">«${esc(d.name)}» — ваш выбор для этого праздника, не место события</small>` : ''}</dd>` : `<dt>Повод</dt><dd>Плановый сбор, без привязки к праздникам${man(c, 'feast')}</dd>`;
+  facts += `<dt>Рассылка</dt><dd>${esc(C.fmtD(c.send, true))}${man(c, 'send')}${c.std && c.std !== c.send ? ` <small class="mut">(по правилу — ${esc(C.fmtD(c.std))})</small>` : ''}</dd>`;
+  facts += `<dt>Последний день приёма</dt><dd>${esc(C.fmtD(c.end, true))}${man(c, 'end')}</dd>`;
+  facts += `<dt>Передача записок</dt><dd>${ho ? esc(C.fmtD(ho.date)) + (ho.note ? ' — ' + esc(ho.note) : '') + man(c, 'handover') : '<span class="need">Нужно подтвердить</span>' + (f ? ' <small class="mut">(дата праздника — не подтверждённая дата передачи)</small>' : '')}</dd>`;
+  if (d) facts += `<dt>Куда</dt><dd>${esc(C.dirLabel(d))}${man(c, 'dir')}</dd>`;
+  const src = f ? `<p class="src">Источник даты праздника: ${f.base ? 'встроенный календарь' : /^https:\/\//.test(f.source || '') ? `<a href="${esc(f.source)}">${esc(f.source.replace(/^https:\/\//, ''))}</a>` : esc(f.source || 'не указан')}${f.base ? '' : ' · ' + (f.addedBy === 'manual' ? 'добавлено вручную' : 'импорт ' + esc(f.file || ''))}</p>` : '';
+  let ask = '';
+  if (c.proposeLink && f && d && c.status !== 'sent') ask = `<div class="linkask"><p>Вы поставили «${esc(d.name)}» последним сбором месяца. Предлагаю сделать его <b>${esc(t.main)}</b> к празднику «${esc(f.title)}» — одной переходящей рассылкой.</p><div class="acts"><button class="pri sm" data-a="linkyes" data-id="${esc(c.id)}">Связать с праздником</button><button class="sm" data-a="linkyes" data-remember="1" data-id="${esc(c.id)}">Связать и запомнить на следующие годы</button><button class="ghost sm" data-a="linkno" data-id="${esc(c.id)}">Оставить обычным сбором</button></div></div>`;
+  let acts = '';
+  if (c.needDir) acts += `<button class="pri" data-a="pickdir" data-id="${esc(c.id)}">Выбрать направление</button>`;
+  else if (c.status === 'proposed') acts += `<button class="pri" data-a="confirm" data-id="${esc(c.id)}">Подтвердить${c.early > 0 ? ' ранний старт' : ''}</button>`;
+  if (c.status !== 'sent') acts += `<button class="ok" data-a="sent" data-id="${esc(c.id)}">${c.send < T ? 'Уже отправлена?' : 'Отметить отправленной'}</button><button class="ghost" data-a="edit" data-id="${esc(c.id)}">Перенести</button>${c.needDir ? '' : `<button class="ghost" data-a="pickdir" data-id="${esc(c.id)}">Заменить направление</button>`}`;
+  else acts += `${!d ? `<button class="pri" data-a="pickdir" data-id="${esc(c.id)}">Выбрать направление</button>` : ''}<button class="ghost" data-a="edit" data-id="${esc(c.id)}">Даты и передача</button><button class="ghost" data-a="unsent" data-id="${esc(c.id)}">Снять отметку «отправлено»</button>`;
+  const cls = c.status === 'sent' ? 'sent' : c.status === 'confirmed' ? 'conf' : c.needDir ? 'needd' : '';
+  return `<article class="item ${cls}" id="card-${esc(c.id)}">${dcol}<div class="rail"><i></i></div><div class="body"><div class="tags">${tags.join('')}</div><h3>${esc(t.main)}${t.sub ? ` <span class="pl">— ${esc(t.sub)}</span>` : ''}</h3><dl class="facts">${facts}</dl>${ask}<p class="why"><b>Почему выбрано.</b> ${esc(c.reason || '—')}</p>${src}<div class="acts">${acts}</div></div></article>`;
+}
+function gridView(list) {
+  const s = S(), e = E(), off = (D.wd(s) + 6) % 7, T = today();
+  const fs = C.feastsIn(st, s, e);
+  let h = '<div class="scroll"><div class="grid">' + ['пн', 'вт', 'ср', 'чт', 'пт', 'сб', 'вс'].map(x => `<div class="h">${x}</div>`).join('');
+  for (let i = 0; i < off; i++) h += '<div class="c o"></div>';
+  for (let day = s; day <= e; day = D.add(day, 1)) {
+    let inner = `<div class="dn">${+day.slice(8)}</div>`;
+    fs.filter(f => f.date === day).forEach(f => inner += `<div class="fe">${esc(f.title)}</div>`);
+    list.filter(c => c.send <= day && c.end >= day).forEach(c => {
+      const nm = c.needDir ? C.collTitle(st, c).main : C.dirName(st, c.dirId);
+      inner += c.send === day ? `<div class="bar s">Рассылка: ${esc(nm)}</div>` : `<div class="bar">${day === c.end ? 'до ' : ''}${esc(nm)}</div>`;
+    });
+    h += `<div class="c${day === T ? ' t' : ''}">${inner}</div>`;
+  }
+  return h + '</div></div><p class="hint">Тёмным — день рассылки, пунктиром — дни приёма имён, красным — праздники.</p>';
+}
+function dirsView() {
+  let h = '<h2>Мои направления</h2><p class="hint">«Основное направление» — из таких приложение предлагает выбор для праздника без настройки. Связь с праздником (прямая, например «свт. Николай → Бари») задаётся ключами или словами из названия праздника. Ваш редакторский выбор «на этот праздник собираем сюда» настраивается во вкладке «Церковный календарь».</p><div class="panel">';
+  h += st.directions.map(d => `<details class="dir"><summary><b>${esc(d.name)}</b><span>${esc(d.place || '')}</span><em>${d.main !== false ? 'основное · ' : ''}${d.active === false ? 'выключено · ' : ''}приоритет ${esc(d.priority)} · ${esc(d.duration)} дн.</em></summary><form data-dir="${esc(d.id)}">
+  <div class="f2"><div><label>Название</label><input name="name" value="${esc(d.name)}" required></div><div><label>К кому / какой храм</label><input name="place" value="${esc(d.place || '')}"></div>
+  <div><label>Обычная продолжительность сбора, дней</label><input name="duration" type="number" min="2" max="30" value="${esc(d.duration)}"></div><div><label>Минимум при нехватке места, дней</label><input name="minDays" type="number" min="1" max="30" value="${esc(d.minDays)}"></div>
+  <div><label>Приоритет (1 — низкий, 5 — высокий)</label><select name="priority">${[1, 2, 3, 4, 5].map(p => `<option${+d.priority === p ? ' selected' : ''}>${p}</option>`).join('')}</select></div><div><label>Последний сбор до приложения</label><input name="lastUsedManual" type="date" value="${esc(d.lastUsedManual || '')}"></div></div>
+  <label>Праздники с прямой связью (ключи или слова из названия)</label><input name="feastMatch" style="width:100%" value="${esc((d.feastMatch || []).join(', '))}">
+  <label>Доступные даты передачи записок — «ГГГГ-ММ-ДД примечание»</label><textarea name="handovers" placeholder="2026-12-19 передача в базилике">${esc((d.handovers || []).map(x => x.date + ' ' + (x.note || '')).join('\n'))}</textarea>
+  <label>Временно недоступно — «ГГГГ-ММ-ДД ГГГГ-ММ-ДД причина»</label><textarea name="unavailable" placeholder="2027-01-10 2027-01-20 нет возможности передать">${esc((d.unavailable || []).map(x => x.from + ' ' + x.to + ' ' + (x.note || '')).join('\n'))}</textarea>
+  <label class="check"><input type="checkbox" name="main"${d.main !== false ? ' checked' : ''}> Основное направление</label>
+  <label class="check"><input type="checkbox" name="active"${d.active !== false ? ' checked' : ''}> Использовать в планировании</label>
+  <div class="acts" style="margin-top:14px"><button class="pri" type="submit">Сохранить</button><button type="button" class="danger" data-a="deldir" data-id="${esc(d.id)}">Удалить направление</button></div></form></details>`).join('');
+  h += `</div><div style="margin-top:14px"><button class="pri" data-a="newdir">Добавить святое место</button></div>`;
+  return h;
+}
+function calView() {
+  if (!calY) calY = +M.slice(0, 4);
+  const y = calY, PRI = { high: 'Главный — резервировать сбор', normal: 'Обычный', skip: 'Пропускать' };
+  let h = `<h2>Православный календарь</h2><p class="hint">${esc(C.BASE_SRC)} Дни памяти святых, кроме важных для проекта, во встроенный календарь не входят — для них импортируйте полный календарь на год (ориентир — «Азбука веры»).</p>`;
+  h += `<div class="mnav cal"><button data-a="calyear" data-d="-1" aria-label="Предыдущий год">‹</button><h2>${y}</h2><button data-a="calyear" data-d="1" aria-label="Следующий год">›</button></div>`;
+  h += `<div class="mstat">${Array.from({ length: 12 }, (_, i) => { const m = y + '-' + String(i + 1).padStart(2, '0'), s = C.calStatus(st, m); return `<span class="ms ${s.code}" title="${esc(s.text)}"><b>${esc(MSHORT[i])}</b>${s.code === 'full' ? 'полный' : s.code === 'base+part' ? 'основные + часть' : s.code === 'base' ? 'основные' : s.code === 'part' ? 'часть дат' : 'нет данных'}</span>`; }).join('')}</div>`;
+  h += `<p class="hint">${esc(C.calStatus(st, y + '-01').text)}</p>`;
+  const fs = C.feastsIn(st, y + '-01-01', y + '-12-31');
+  h += `<h2>Праздники ${y} года и ваши настройки</h2><p class="hint">Настройка праздника действует каждый год: приоритет для проекта, куда вы обычно собираете и за сколько дней начинать.</p><div class="scroll"><table class="stack"><thead><tr><th>Дата</th><th>Праздник</th><th>Для проекта</th><th>Источник</th><th></th></tr></thead><tbody>${fs.map(f => { const p = C.prefOf(st, f), ds = st.directions.filter(d => C.matchTerm(d, f)).map(d => d.name); return `<tr><td style="white-space:nowrap">${esc(C.fmtD(f.date))}</td><td><span class="feast">${esc(f.title)}</span><br><small class="mut">${esc(C.TIER[f.tier] || '')}${ds.length ? ' · прямая связь: ' + esc(ds.join(', ')) : ''}</small></td><td>${esc(PRI[p.priority])}${p.prefer.length ? '<br><small>обычно: ' + esc(p.prefer.map(id => C.dirName(st, id)).join(', ')) + '</small>' : ''}${p.lead ? '<br><small>старт за ' + p.lead + ' дн.</small>' : ''}</td><td class="src" style="margin:0">${f.base ? 'встроенный' : esc(f.source || '—')}</td><td>${f.base ? '' : `<button class="link" data-a="delfeast" data-id="${esc(f.id)}">Удалить</button> `}<button class="sm" data-a="feastcfg" data-f="${esc(f.id)}">Настроить</button></td></tr>`; }).join('') || `<tr><td colspan="5">Нет данных за ${y} год. ${esc(C.calStatus(st, y + '-01').text)}</td></tr>`}</tbody></table></div>`;
+  h += `<h2>Импорт из файла</h2><div class="panel" style="padding:16px 20px"><p class="hint">JSON (как в примере) или CSV: <code>дата;название;ключ;источник</code>. Чтобы год считался полным, в JSON укажите <code>"full": true, "year": ${y}</code> и все 12 месяцев. Одна или несколько дат дают статус «импортирована часть дат».</p><div class="acts"><label class="btn" for="calfile" style="margin:0;display:inline-flex;align-items:center;color:var(--ink);font-size:15px">Выбрать файл календаря</label><input type="file" id="calfile" accept=".json,.csv,.txt" hidden><button data-a="sample">Пример файла</button></div></div>`;
+  h += `<h2>Добавить подтверждённую дату</h2><form id="feastform" class="panel" style="padding:6px 20px 20px"><div class="f2"><div><label>Дата</label><input name="date" type="date" required></div><div><label>Ключ (необязательно)</label><input name="key" placeholder="matrona"></div></div><label>Название праздника или памяти</label><input name="title" required style="width:100%"><label>Где подтверждено</label><input name="source" required style="width:100%" placeholder="https://azbyka.ru/days/2027-03-08"><div style="margin-top:14px"><button class="pri" type="submit">Добавить дату</button></div></form>`;
+  return h;
+}
+function dataView() {
+  const s = st.settings;
+  let h = `<h2>Где хранится план</h2><p>${store.mode === 'tg' ? 'План хранится в облаке Telegram, привязан к вашему аккаунту Telegram и этому боту. Откройте приложение на телефоне или компьютере — увидите тот же план. Другие пользователи бота вашего плана не видят.' : store.mode === 'cloud' ? 'План лежит в вашем личном хранилище этой страницы на claude.ai. Откройте ту же ссылку на телефоне, войдя в тот же аккаунт claude.ai, — увидите тот же план. Другие люди, даже если вы поделитесь ссылкой, вашего плана не видят.' : 'Сейчас план хранится только в этом браузере. Это не синхронизация: на другом устройстве плана не будет. Чтобы перенести план, сделайте экспорт здесь и импорт там. Общее хранилище включается само, когда страница открыта как артефакт claude.ai и вы вошли в аккаунт.'}</p>`;
+  h += `<h2>Экспорт и импорт плана</h2><div class="acts"><button class="pri" data-a="export">Экспортировать план</button><label class="btn" for="planfile" style="margin:0;display:inline-flex;align-items:center;color:var(--ink);font-size:15px">Импортировать план из файла</label><input type="file" id="planfile" accept=".json" hidden></div><div id="exportbox"></div>`;
+  h += `<h2>Правила планирования</h2><form id="setform" class="panel" style="padding:6px 20px 20px"><div class="f2"><div><label>Цель в месяц</label><input name="target" type="number" min="1" max="10" value="${esc(s.target)}"></div><div><label>Как считать цель</label><select name="mode"><option value="new"${s.mode === 'new' ? ' selected' : ''}>Пять новых рассылок</option><option value="active"${s.mode === 'active' ? ' selected' : ''}>Пять активных, включая переходящий</option></select></div>
+  <div><label>Сбор к празднику начинается за, дней (общее правило)</label><input name="leadDays" type="number" min="1" max="30" value="${esc(s.leadDays || 6)}"></div><div><label>Длительность сбора-резерва в конце месяца, дней</label><input name="plannedDays" type="number" min="2" max="20" value="${esc(s.plannedDays)}"></div><div><label>Сколько дней последнего сбора в текущем месяце</label><input name="carryDays" type="number" min="1" max="10" value="${esc(s.carryDays)}"></div></div>
+  <label class="check"><input type="checkbox" name="carryOver"${s.carryOver !== false ? ' checked' : ''}> Последний сбор месяца переходит на следующий</label>
+  <label>Дата «сегодня» для проверки сценариев (пусто — настоящая дата)</label><input name="todayOverride" type="date" value="${esc(s.todayOverride || '')}">
+  <div style="margin-top:14px"><button class="pri" type="submit">Сохранить правила</button></div></form>`;
+  h += `<h2>Сброс</h2><p class="hint">${st.demo ? 'Сейчас в плане демонстрационный сценарий декабря 2026: сбор к Введению (начат в ноябре) и Бари на 12 декабря.' : ''}</p><div class="acts"><button data-a="clear">Очистить сборы</button><button data-a="demo">Вернуть демонстрационный сценарий</button></div><p class="hint">Очистка удаляет только сборы — направления и календарь останутся.</p>`;
+  return h;
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-a="jump"],[data-a="goto"]'); if (!b || !b.dataset.id) return;
+  setTimeout(() => { const el = document.getElementById('card-' + b.dataset.id); if (!el) return; el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); }, 30);
+});
+
+/* ---------- Диалог сбора ---------- */
+function openEdit(c, focus) {
+  const isNew = !c;
+  c = c || { id: C.uid(), dirId: st.directions[0] && st.directions[0].id, feastId: null, send: today(), end: D.add(today(), 5), status: 'proposed', kind: 'planned', pinned: true, reason: 'Добавлено вручную.' };
+  const fs = C.feastsIn(st, D.add(c.send, -40), D.add(c.send, 60));
+  const m = $('#modal');
+  m.innerHTML = `<div role="dialog" aria-modal="true" aria-labelledby="dlgt"><h2 id="dlgt" style="margin-top:0">${isNew ? 'Новый сбор' : 'Даты и передача'}</h2><p class="hint">Любое изменённое поле будет помечено «задано вручную» и не изменится при пересчёте.</p><form id="editform">
+  <label for="e-dir">Куда собираем</label><select id="e-dir" name="dirId"><option value="">— не выбрано —</option>${st.directions.map(d => `<option value="${esc(d.id)}"${d.id === c.dirId ? ' selected' : ''}>${esc(C.dirLabel(d))}</option>`).join('')}</select>
+  <div class="f2"><div><label for="e-send">Дата рассылки (начало приёма)</label><input id="e-send" name="send" type="date" value="${esc(c.send)}" required></div><div><label for="e-end">Последний день приёма имён</label><input id="e-end" name="end" type="date" value="${esc(c.end)}" required></div></div>
+  <label for="e-feast">Праздник</label><select id="e-feast" name="feastId"><option value="">Плановый сбор, без привязки к празднику</option>${fs.map(f => `<option value="${esc(f.id)}"${f.id === c.feastId ? ' selected' : ''}>${esc(C.fmtD(f.date))} — ${esc(f.title)}</option>`).join('')}</select>
+  <div class="f2"><div><label for="e-ho">Дата передачи записок (если известна)</label><input id="e-ho" name="handover" type="date" value="${esc(c.handover || '')}"></div><div><label for="e-hon">Примечание к передаче</label><input id="e-hon" name="handoverNote" value="${esc(c.handoverNote || '')}"></div></div>
+  <div id="e-warn"></div>
+  <div class="acts" style="margin-top:14px"><button class="pri" type="submit">Сохранить</button><button type="button" data-a="close">Отмена</button>${isNew ? '' : '<button type="button" class="danger" data-a="delc">Удалить сбор</button>'}</div></form></div>`;
+  m.hidden = false; m.dataset.id = c.id; m.dataset.isnew = isNew ? '1' : ''; m.dataset.force = '';
+  m._c = c;
+  setTimeout(() => { const el = $(focus === 'dir' ? '#e-dir' : '#e-send'); el && el.focus(); }, 30);
+}
+function closeModal() { const m = $('#modal'); m.hidden = true; m.innerHTML = ''; }
+function saveEdit(form) {
+  const m = $('#modal'), fd = new FormData(form), c = m._c;
+  const send = fd.get('send'), end = fd.get('end');
+  if (!D.ok(send) || !D.ok(end) || end < send) { $('#e-warn').innerHTML = '<div class="note bad">Последний день приёма не может быть раньше даты рассылки.</div>'; return; }
+  const others = st.collections.filter(x => x.id !== c.id && C.ovl({ send, end }, x));
+  if (others.length && !m.dataset.force) {
+    $('#e-warn').innerHTML = `<div class="note warn">Пересечение: ${others.map(x => esc(C.collTitle(st, x).main) + ' (' + esc(C.fmtR(x.send, x.end)) + ')').join(', ')}. Нажмите «Сохранить» ещё раз, если так и задумано.</div>`;
+    m.dataset.force = '1'; return;
+  }
+  const before = { send: c.send, end: c.end, handover: (c.handover || '') + '|' + (c.handoverNote || ''), dir: c.dirId || '', feast: c.feastId || '' };
+  Object.assign(c, { dirId: fd.get('dirId') || null, send, end, feastId: fd.get('feastId') || null, handover: fd.get('handover') || '', handoverNote: fd.get('handoverNote') || '' });
+  const after = { send: c.send, end: c.end, handover: c.handover + '|' + c.handoverNote, dir: c.dirId || '', feast: c.feastId || '' };
+  const LBL = { send: 'дата рассылки', end: 'последний день приёма', handover: 'передача записок', dir: 'направление', feast: 'праздник' };
+  c.manual = c.manual || {};
+  const changed = m.dataset.isnew ? ['send', 'end', 'dir', 'feast'] : Object.keys(before).filter(k => before[k] !== after[k]);
+  changed.forEach(k => { c.manual[k] = true; });
+  if (!c.std && before.send !== send && !m.dataset.isnew) c.std = before.send;
+  const f = c.feastId && C.feastById(st, c.feastId), d = C.dirById(st, c.dirId);
+  c.kind = c.feastId ? 'feast' : 'planned';
+  c.needDir = !!c.feastId && !c.dirId;
+  c.link = f && d ? (C.matchTerm(d, f) ? 'direct' : 'choice') : null;
+  if (changed.indexOf('feast') >= 0 || changed.indexOf('dir') >= 0) c.proposeLink = false;
+  if (changed.length && !m.dataset.isnew) c.reason = (c.reason || '') + ' Вручную изменено: ' + changed.map(k => LBL[k]).join(', ') + '.';
+  if (m.dataset.isnew) st.collections.push(c);
+  closeModal(); save(); render(); toast(changed.length ? 'Сохранено. Изменённое помечено «задано вручную»' : 'Сохранено');
+}
+function openPickDir(c) {
+  const f = c.feastId && C.feastById(st, c.feastId);
+  const act = st.directions.filter(d => d.active !== false);
+  const btn = d => `<button class="pick" data-a="setdir" data-d="${esc(d.id)}"><b>${esc(d.name)}</b>${d.place ? `<small>${esc(d.place)}</small>` : ''}${f && C.matchTerm(d, f) ? '<em>прямая связь с праздником</em>' : f && C.prefOf(st, f).prefer.indexOf(d.id) >= 0 ? '<em>ваш обычный выбор</em>' : ''}</button>`;
+  const main = act.filter(d => d.main !== false), other = act.filter(d => d.main === false);
+  const m = $('#modal');
+  m.innerHTML = `<div role="dialog" aria-modal="true" aria-labelledby="pdt"><h2 id="pdt" style="margin-top:0">${f ? 'Куда собираем к празднику' : 'Выбрать направление'}</h2>${f ? `<p class="hint">${esc(f.title)}, ${esc(C.fmtD(f.date))}. Если у направления нет прямой связи с праздником, сбор будет называться «${esc(f.col || 'Сбор к празднику')} — направление» — это ваш выбор, а не место события.</p>` : ''}
+  <b>Основные направления</b>${main.map(btn).join('') || '<p class="hint">Нет основных направлений.</p>'}${other.length ? `<p style="margin:14px 0 0"><b>Другие</b></p>${other.map(btn).join('')}` : ''}
+  ${f ? `<label class="check"><input type="checkbox" id="remember"> Запомнить для этого праздника на следующие годы</label>` : ''}
+  <div class="acts" style="margin-top:14px"><button data-a="close">Отмена</button></div></div>`;
+  m.hidden = false; m.dataset.id = c.id; m._c = c;
+}
+function setDir(id) {
+  const m = $('#modal'), c = coll(m.dataset.id); if (!c) return;
+  const f = c.feastId && C.feastById(st, c.feastId), d = C.dirById(st, id), remember = !!($('#remember') && $('#remember').checked);
+  c.dirId = id; c.needDir = false; c.proposeLink = false;
+  c.link = f ? (C.matchTerm(d, f) ? 'direct' : 'choice') : null;
+  c.manual = Object.assign({}, c.manual, { dir: true });
+  if (f && remember) { const k = f.key || f.id; st.feastPrefs[k] = Object.assign({}, st.feastPrefs[k], { prefer: [id] }); }
+  c.reason = (c.reason || '') + ' Направление «' + d.name + '» выбрано вами' + (remember ? ' и запомнено для этого праздника на следующие годы' : '') + '.';
+  closeModal(); save(); render(); toast('Направление выбрано: ' + d.name);
+}
+function openFeastCfg(fid) {
+  const f = C.feastById(st, fid); if (!f) return;
+  const p = C.prefOf(st, f), act = st.directions.filter(d => d.active !== false).sort((a, b) => (b.main !== false) - (a.main !== false));
+  const lead = C.leadFor(st, Object.assign({}, f, { key: '__none' }), null);
+  const m = $('#modal');
+  m.innerHTML = `<div role="dialog" aria-modal="true" aria-labelledby="fct"><h2 id="fct" style="margin-top:0">${esc(f.title)}</h2><p class="hint">${esc(C.fmtD(f.date))} ${esc(f.date.slice(0, 4))} · ${esc(C.TIER[f.tier] || '')}. Настройка хранится по празднику и действует каждый год.</p>
+  <form id="feastcfgform" data-k="${esc(p.key)}">
+  <b>Приоритет для моего проекта</b>
+  ${[['high', 'Главный — заранее резервировать сбор'], ['normal', 'Обычный — сбор только при связи с направлением'], ['skip', 'Пропускать — не планировать сбор']].map(([v, l]) => `<label class="check"><input type="radio" name="priority" value="${v}"${p.priority === v ? ' checked' : ''}> ${l}${p.def === v ? ' <small class="mut">(по умолчанию)</small>' : ''}</label>`).join('')}
+  <p style="margin:16px 0 4px"><b>Куда обычно собираем</b></p><p class="hint">Отмеченное — ваш выбор. Прямая связь (например, «свт. Николай → Бари») задаётся в карточке направления и работает и без отметки.</p>
+  ${act.map(d => `<label class="check"><input type="checkbox" name="prefer" value="${esc(d.id)}"${p.prefer.indexOf(d.id) >= 0 ? ' checked' : ''}> ${esc(d.name)}${C.matchTerm(d, f) ? ' <small class="mut">— прямая связь</small>' : ''}${d.main === false ? ' <small class="mut">(не основное)</small>' : ''}</label>`).join('')}
+  <label for="fc-lead" style="margin-top:16px">Начинать сбор за, дней до праздника (пусто — по направлению или общему правилу, ${lead} дн.)</label><input id="fc-lead" name="lead" type="number" min="1" max="30" value="${p.lead || ''}">
+  <div class="acts" style="margin-top:16px"><button class="pri" type="submit">Сохранить</button><button type="button" data-a="close">Отмена</button></div></form></div>`;
+  m.hidden = false;
+}
+
+/* ---------- События ---------- */
+document.addEventListener('click', e => {
+  const ln = e.target.closest('a[href^="http"]');
+  if (ln && window.TgApp && TgApp.tg) { e.preventDefault(); TgApp.tg.openLink(ln.href); return; }
+  const b = e.target.closest('[data-a],[data-tab]'); if (!b) return;
+  if (window.TgApp) TgApp.tap();
+  if (b.dataset.tab) { tab = b.dataset.tab; try { history.replaceState(null, '', '#' + tab); } catch (x) {} render(); return; }
+  const a = b.dataset.a, c = b.dataset.id && coll(b.dataset.id);
+  if (a === 'month') { M = D.shift(M, +b.dataset.d); ensureBuilt(); render(); }
+  else if (a === 'goto') { M = b.dataset.m; tab = 'plan'; ensureBuilt(); render(); }
+  else if (a === 'rebuild') rebuild();
+  else if (a === 'confirm' && c) { c.status = 'confirmed'; save(); render(); toast('Подтверждено — при пересчёте не сдвинется'); }
+  else if (a === 'sent' && c) { c.status = 'sent'; c.sentAt = today(); save(); render(); toast('Отмечено: рассылка отправлена'); }
+  else if (a === 'unsent' && c) { c.status = 'confirmed'; save(); render(); }
+  else if (a === 'edit' && c) openEdit(c, 'dates');
+  else if (a === 'dir' && c) openEdit(c, 'dir');
+  else if (a === 'add') openEdit(null);
+  else if (a === 'close') closeModal();
+  else if (a === 'delc') { const m = $('#modal'); if (b.dataset.sure) { st.collections = st.collections.filter(x => x.id !== m.dataset.id); closeModal(); save(); render(); toast('Сбор удалён'); } else { b.dataset.sure = '1'; b.textContent = 'Точно удалить?'; } }
+  else if (a === 'apply') { st = C.applySuggestion(st, M); save(); render(); toast('Изменение применено с вашего согласия'); }
+  else if (a === 'dismiss') { st.reports[M].suggestion = null; save(); render(); }
+  else if (a === 'view') { view = b.dataset.v; try { localStorage.setItem(LS + '-view', view); } catch (x) {} render(); }
+  else if (a === 'tab') { tab = b.dataset.t; render(); }
+  else if (a === 'newdir') { const id = 'd' + Date.now().toString(36); st.directions.push({ id, name: 'Новое святое место', place: '', main: true, feastMatch: [], duration: 6, minDays: 4, priority: 3, lastUsedManual: '', handovers: [], unavailable: [], active: true }); save(); render(); const det = document.querySelector(`form[data-dir="${id}"]`); if (det) { det.parentElement.open = true; det.querySelector('input').focus(); } }
+  else if (a === 'deldir') { if (b.dataset.sure) { st.directions = st.directions.filter(d => d.id !== b.dataset.id); save(); render(); toast('Направление удалено'); } else { b.dataset.sure = '1'; b.textContent = 'Точно удалить? Сборы останутся без направления'; } }
+  else if (a === 'delfeast') { st.calendar.entries = st.calendar.entries.filter(f => f.id !== b.dataset.id); save(); render(); }
+  else if (a === 'sample') offerFile('kalendar-primer.json', JSON.stringify(C.SAMPLE_CAL, null, 2), '#app');
+  else if (a === 'export') offerFile('kalendar-sborov-' + today() + '.json', JSON.stringify(st, null, 1), '#exportbox');
+  else if (a === 'clear' || a === 'demo') {
+    if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = a === 'clear' ? 'Точно очистить все сборы?' : 'Точно заменить план демо-сценарием?'; return; }
+    if (a === 'clear') { st.collections = []; st.reports = {}; st.built = {}; st.demo = false; }
+    else { const keep = st.settings; st = C.seed(); st.settings.todayOverride = keep.todayOverride; }
+    save(); ensureBuilt(); render(); toast('Готово');
+  }
+});
+document.addEventListener('change', async e => {
+  const t = e.target;
+  if (t.id === 'mode') { st.settings.mode = t.value; st = C.buildMonth(st, M, today()); save(); render(); }
+  if (t.id === 'calfile' && t.files[0]) {
+    try { const txt = await t.files[0].text(); const r = C.importCalendar(st, txt, t.files[0].name); st.built = {}; save(); render(); toast('Загружено дат: ' + r.feasts + '. Пересчитайте план нужного месяца'); }
+    catch (x) { toast('Не удалось прочитать файл: ' + x.message); }
+  }
+  if (t.id === 'planfile' && t.files[0]) {
+    try { const s = migrate(JSON.parse(await t.files[0].text())); s.updatedAt = Date.now(); st = s; save(); render(); toast('План импортирован'); }
+    catch (x) { toast('Не удалось импортировать: ' + x.message); }
+  }
+});
+document.addEventListener('submit', e => {
+  e.preventDefault();
+  const f = e.target, fd = new FormData(f);
+  if (f.id === 'editform') return saveEdit(f);
+  if (f.id === 'feastform') {
+    const date = fd.get('date'), title = String(fd.get('title')).trim();
+    if (!D.ok(date) || !title) return;
+    const ent = { date, title, key: String(fd.get('key')).trim(), source: String(fd.get('source')).trim(), addedBy: 'manual', file: '' };
+    ent.id = C.feastId(ent);
+    st.calendar.entries = st.calendar.entries.filter(x => x.id !== ent.id); st.calendar.entries.push(ent);
+    delete st.built[D.mo(date)]; delete st.built[D.mo(D.add(date, -10))];
+    save(); render(); toast('Дата добавлена. Пересчитайте план месяца');
+  }
+  if (f.id === 'setform') {
+    const s = st.settings;
+    s.target = Math.max(1, +fd.get('target') || 5); s.mode = fd.get('mode'); s.plannedDays = +fd.get('plannedDays') || 6; s.carryDays = +fd.get('carryDays') || 3;
+    s.carryOver = !!fd.get('carryOver'); s.leadDays = Math.max(1, +fd.get('leadDays') || 6); st.built = {}; s.todayOverride = fd.get('todayOverride') || '';
+    M = D.mo(today()); save(); ensureBuilt(); render(); toast('Правила сохранены. Пересчитайте план, чтобы применить их');
+  }
+  if (f.dataset.dir) {
+    const d = st.directions.find(x => x.id === f.dataset.dir); if (!d) return;
+    const lines = v => String(v || '').split(/\r?\n/).map(x => x.trim()).filter(Boolean);
+    d.name = String(fd.get('name')).trim() || d.name; d.place = String(fd.get('place')).trim();
+    d.duration = Math.max(2, +fd.get('duration') || 6); d.minDays = Math.min(d.duration, Math.max(1, +fd.get('minDays') || 4));
+    d.priority = +fd.get('priority') || 3; d.lastUsedManual = fd.get('lastUsedManual') || '';
+    d.feastMatch = String(fd.get('feastMatch')).split(',').map(x => x.trim()).filter(Boolean);
+    d.handovers = lines(fd.get('handovers')).map(l => { const p = l.split(/\s+/); return D.ok(p[0]) ? { date: p[0], note: p.slice(1).join(' ') } : null; }).filter(Boolean);
+    d.unavailable = lines(fd.get('unavailable')).map(l => { const p = l.split(/\s+/); return D.ok(p[0]) && D.ok(p[1]) ? { from: p[0], to: p[1], note: p.slice(2).join(' ') } : null; }).filter(Boolean);
+    d.active = !!fd.get('active'); d.main = !!fd.get('main');
+    save(); render(); toast('Направление сохранено');
+  }
+});
+document.addEventListener('input', e => { if (e.target.closest('#editform')) { $('#modal').dataset.force = ''; $('#e-warn').innerHTML = ''; } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#modal').hidden) closeModal(); });
+/* ---------- События: праздники, направления, конфликты ---------- */
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-a]'); if (!b) return;
+  const a = b.dataset.a, c = b.dataset.id && coll(b.dataset.id);
+  if (a === 'pickdir' && c) openPickDir(c);
+  else if (a === 'setdir') setDir(b.dataset.d);
+  else if (a === 'feastcfg' && b.dataset.f) openFeastCfg(b.dataset.f);
+  else if (a === 'calyear') { calY = (calY || +M.slice(0, 4)) + +b.dataset.d; render(); }
+  else if (a === 'linkyes' && c) {
+    const f = C.feastById(st, c.feastId);
+    c.proposeLink = false; c.manual = Object.assign({}, c.manual, { feast: true });
+    if (b.dataset.remember && f && c.dirId) { const k = f.key || f.id; st.feastPrefs[k] = Object.assign({}, st.feastPrefs[k], { prefer: [c.dirId] }); }
+    c.reason += ' Связь с праздником подтверждена вами' + (b.dataset.remember ? ' и запомнена на следующие годы' : '') + '.';
+    save(); render(); toast('Связано: ' + C.collTitle(st, c).main);
+  }
+  else if (a === 'linkno' && c) {
+    const f = C.feastById(st, c.feastId);
+    c.unlinkedFeast = c.feastId; c.feastId = null; c.kind = 'planned'; c.link = null; c.proposeLink = false; c.early = 0;
+    c.manual = Object.assign({}, c.manual, { feast: true });
+    c.reason += ' Связь с праздником вы отклонили — это обычный переходящий сбор.';
+    delete st.built[D.shift(D.mo(c.send), 1)];
+    save(); render(); toast(f ? '«' + f.title + '» будет запланирован отдельно — проверьте следующий месяц' : 'Готово');
+  }
+  else if (a === 'opt') {
+    if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'Подтвердите: заменить'; return; }
+    st = C.applyOption(st, M, +b.dataset.ci, +b.dataset.oi);
+    delete st.built[D.shift(M, 1)];
+    save(); render(); toast('Заменено с вашего согласия');
+  }
+  else if (a === 'openconf') {
+    M = b.dataset.m; tab = 'plan'; ensureBuilt(); render();
+    setTimeout(() => { const el = document.getElementById('conf-' + b.dataset.f); if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.classList.add('flashn'); } }, 40);
+  }
+});
+document.addEventListener('change', e => {
+  const t = e.target;
+  if (t.id === 'lastdir') {
+    if (t.value) st.lastOfMonth[M] = t.value; else delete st.lastOfMonth[M];
+    st = C.buildMonth(st, M, today()); delete st.built[D.shift(M, 1)];
+    save(); render(); toast(t.value ? 'Последний сбор месяца — ' + C.dirName(st, t.value) : 'Последний сбор месяца выбирается автоматически');
+  }
+});
+document.addEventListener('submit', e => {
+  const f = e.target; if (f.id !== 'feastcfgform') return;
+  e.preventDefault();
+  const fd = new FormData(f), k = f.dataset.k;
+  st.feastPrefs[k] = { priority: fd.get('priority') || undefined, prefer: fd.getAll('prefer'), lead: +fd.get('lead') || 0 };
+  st.built = {}; closeModal(); ensureBuilt(); render(); toast('Настройка праздника сохранена, план месяца пересчитан');
+});
+async function offerFile(name, data, where) {
+  let saved = false;
+  try { const dl = window.claude && window.claude.use ? await claude.use('downloads') : null; if (dl) { await dl.save({ filename: name, data }); saved = true; } } catch (x) {}
+  const box = document.querySelector(where === '#app' ? '#app' : where);
+  const html = `<div class="note info" id="filebox"><b>${saved ? 'Файл предложен к сохранению: ' : 'Скопируйте содержимое и сохраните как '}${esc(name)}</b><textarea readonly style="margin-top:8px;font-size:13px;min-height:160px">${esc(data)}</textarea><div class="row"><button data-a="copybox">Копировать</button></div></div>`;
+  const old = document.getElementById('filebox'); if (old) old.remove();
+  if (where === '#app') box.insertAdjacentHTML('beforeend', html); else box.innerHTML = html;
+}
+document.addEventListener('click', async e => {
+  if (!e.target.closest('[data-a="copybox"]')) return;
+  const ta = document.querySelector('#filebox textarea');
+  try { await navigator.clipboard.writeText(ta.value); toast('Скопировано'); } catch (x) { ta.select(); toast('Выделено — скопируйте вручную'); }
+});
+window.addEventListener('hashchange', () => { const h = location.hash.slice(1); if (['plan', 'dirs', 'cal', 'data'].includes(h) && h !== tab && st) { tab = h; render(); } });
+window.matchMedia('(min-width:761px)').addEventListener('change', () => st && render());
+renderStore();
+boot();
+}
+</script>
+</body>
+</html>
