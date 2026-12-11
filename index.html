@@ -196,6 +196,11 @@ button.sm{min-height:36px;padding:6px 12px;font-size:14px}
 .flashn{animation:fl 1.4s}
 .linkask{background:var(--goldsoft);border-radius:12px;padding:12px 14px;margin:2px 0 12px;font-size:15px}.linkask p{margin:0 0 10px}
 .tag.need{background:var(--goldsoft);color:var(--gold)}
+.tag.run{background:var(--redsoft);color:var(--red)}
+.grid .c.fast .dn::after{content:" пост";font:400 11px "Golos Text",system-ui,sans-serif;color:var(--faint)}
+.fastline{font-size:14px;color:var(--mut);margin:10px 0 0}.fastline b{color:var(--ink);font-weight:600}
+.posttext{width:100%;min-height:46vh;font:14px/1.45 "Golos Text",system-ui,sans-serif;background:#fff;white-space:pre-wrap}
+.tgid{font-family:ui-monospace,monospace;font-size:18px;font-weight:700;letter-spacing:.02em}
 .item.needd .rail i{border-color:var(--gold);border-style:dashed}
 .rb.need{border-color:var(--gold);color:var(--gold);border-style:dashed;background:var(--goldsoft)}
 .rf.lo{opacity:.3}
@@ -337,6 +342,8 @@ function occasion(c) {
   if (!f) return 'Плановый сбор, без привязки к праздникам';
   return (c.link === 'choice' ? 'Ваш выбор к празднику: ' : 'Повод: ') + f.title + ', ' + C.fmtD(f.date);
 }
+function plural(n, a, b, c) { const m = n % 100, k = n % 10; return m > 10 && m < 20 ? c : k === 1 ? a : k > 1 && k < 5 ? b : c; }
+function leftText(c) { const n = D.diff(c.end, today()) + 1; return n <= 1 ? 'сегодня последний день приёма' : 'осталось ' + n + ' ' + plural(n, 'день', 'дня', 'дней'); }
 function rel(d) { const n = D.diff(d, today()); return n === 0 ? 'сегодня' : n === 1 ? 'завтра' : n < 0 ? Math.abs(n) + ' дн. назад' : 'через ' + n + ' дн.'; }
 function dateBox(s) { return `<div class="date"><div class="n">${+s.slice(8)}</div><div class="m">${esc(C.MGEN[+s.slice(5, 7) - 1])}</div><div class="w">${esc(C.WD[D.wd(s)])}</div></div>`; }
 function dirHead(c) { const t = C.collTitle(st, c); return `${esc(t.main)}${t.sub ? ` <span>— ${esc(t.sub)}</span>` : ''}`; }
@@ -358,8 +365,8 @@ function nextBlock() {
   over.forEach(c => {
     h += `<section class="slab ask" aria-label="Требует ответа">${dateBox(c.send)}<p class="k"><b>Рассылку пора было отправить</b> · ${esc(rel(c.send))}</p><p class="big">${dirHead(c)}</p><div><p class="meta">${esc(occasion(c))}. Сам я не отмечаю рассылку отправленной.</p><p class="meta"><b>Уже отправлена?</b></p><div class="row"><button class="pri" data-a="sent" data-id="${esc(c.id)}">Да, отправлена</button><button data-a="edit" data-id="${esc(c.id)}">Нет — перенести</button></div></div></section>`;
   });
-  const sub = open.map(c => `Сейчас идёт сбор: <b>${esc(C.collTitle(st, c).main)}</b> — имена принимаются до <b>${esc(C.fmtD(c.end, true))}</b> включительно.`).join('<br>');
-  if (nx) h += `<section class="slab" aria-label="Ближайшая рассылка">${dateBox(nx.send)}<p class="k"><b>Ближайшая рассылка</b> · ${esc(rel(nx.send))}</p><p class="big">${nx.needDir ? 'Рассылка: ' : 'Отправить рассылку: '}${dirHead(nx)}</p><div><p class="meta">${esc(occasion(nx))}. Приём имён до ${esc(C.fmtD(nx.end))} включительно.</p><div class="row">${nx.needDir ? `<button class="pri" data-a="pickdir" data-id="${esc(nx.id)}">Выбрать направление</button>` : `<button class="pri" data-a="sent" data-id="${esc(nx.id)}">Отметить отправленной</button>`}${nx.status === 'proposed' && !nx.needDir ? `<button data-a="confirm" data-id="${esc(nx.id)}">Подтвердить</button>` : ''}<button data-a="goto" data-m="${esc(D.mo(nx.send))}" data-id="${esc(nx.id)}">Открыть в плане</button></div></div>${sub ? `<div class="sub">${sub}</div>` : ''}</section>`;
+  const sub = open.map(c => `Сейчас идёт сбор: <b>${esc(C.collTitle(st, c).main)}</b> — <b>${esc(leftText(c))}</b>, имена принимаются до ${esc(C.fmtD(c.end))} включительно. <button class="link" data-a="post" data-id="${esc(c.id)}">Текст поста</button>`).join('<br>');
+  if (nx) h += `<section class="slab" aria-label="Ближайшая рассылка">${dateBox(nx.send)}<p class="k"><b>Ближайшая рассылка</b> · ${esc(rel(nx.send))}</p><p class="big">${nx.needDir ? 'Рассылка: ' : 'Отправить рассылку: '}${dirHead(nx)}</p><div><p class="meta">${esc(occasion(nx))}. Приём имён до ${esc(C.fmtD(nx.end))} включительно.</p><div class="row">${nx.needDir ? `<button class="pri" data-a="pickdir" data-id="${esc(nx.id)}">Выбрать направление</button>` : `<button class="pri" data-a="sent" data-id="${esc(nx.id)}">Отметить отправленной</button>`}${nx.status === 'proposed' && !nx.needDir ? `<button data-a="confirm" data-id="${esc(nx.id)}">Подтвердить</button>` : ''}${nx.dirId ? `<button data-a="post" data-id="${esc(nx.id)}">Текст поста</button>` : ''}<button data-a="goto" data-m="${esc(D.mo(nx.send))}" data-id="${esc(nx.id)}">Открыть в плане</button></div></div>${sub ? `<div class="sub">${sub}</div>` : ''}</section>`;
   else if (sub) h += `<section class="slab"><p class="k" style="grid-column:1/-1"><b>Новых рассылок впереди нет</b></p><div class="sub" style="margin-top:0;border:0;padding-top:4px">${sub}</div></section>`;
   if (!h) h = `<section class="slab"><p class="k" style="grid-column:1/-1"><b>Ближайшая рассылка</b></p><p class="big" style="grid-column:1/-1">Запланированных рассылок нет</p><p class="meta" style="grid-column:1/-1">Откройте следующий месяц — план построится сам.</p></section>`;
   return h;
@@ -392,12 +399,16 @@ function strip(list) {
   const marks = fs.map(f => `<div class="rf${C.important(st, f) ? '' : ' lo'}" style="grid-column:${D.diff(f.date, s) + 1}" title="${esc(f.title)}"></div>`).join('');
   return `<div class="ribbon" style="--n:${n}">${days}${bars}${marks}</div>`;
 }
+function fastLine() {
+  const fl = C.fastsIn(S(), E());
+  return fl.length ? `<p class="fastline"><b>Посты месяца:</b> ${fl.map(f => esc(f.title) + ' (' + (f.from === f.to ? esc(C.fmtD(f.from)) : esc(C.fmtR(f.from, f.to))) + ')').join('; ')}</p>` : '';
+}
 function feastPanel() {
   const s = S(), e = E(), T = today();
   const fs = C.feastsIn(st, s, e);
   st.collections.filter(c => inMonth(c) && c.feastId && D.mo(c.feastId.slice(0, 10)) !== M).forEach(c => { const f = C.feastById(st, c.feastId); if (f && !fs.some(x => x.id === f.id)) fs.push(f); });
-  if (!fs.length) return `<div class="fpanel"><h3>Праздники месяца</h3><p class="hint">${esc(C.calStatus(st, M).text)}</p></div>`;
-  return `<div class="fpanel"><h3>Праздники месяца</h3>${fs.map(f => { const x = C.feastStatus(st, f, T); return `<div class="frow"><span class="fd">${+f.date.slice(8)} ${esc(MSHORT[+f.date.slice(5, 7) - 1])}</span><span class="ft"><b>${esc(f.title)}</b><small>${esc(C.TIER[f.tier] || '')}${C.prefOf(st, f).prefer.length ? ' · обычно: ' + esc(C.prefOf(st, f).prefer.map(id => C.dirName(st, id)).join(', ')) : ''}</small></span><span class="fs">${chip(x.s)}${statusAction(f, x)}<button class="ghost sm" data-a="feastcfg" data-f="${esc(f.id)}">Настроить</button></span></div>`; }).join('')}<p class="hint">${esc(C.calStatus(st, M).text)}</p></div>`;
+  if (!fs.length) return `<div class="fpanel"><h3>Праздники месяца</h3>${fastLine()}<p class="hint">${esc(C.calStatus(st, M).text)}</p></div>`;
+  return `<div class="fpanel"><h3>Праздники месяца</h3>${fs.map(f => { const x = C.feastStatus(st, f, T); return `<div class="frow"><span class="fd">${+f.date.slice(8)} ${esc(MSHORT[+f.date.slice(5, 7) - 1])}</span><span class="ft"><b>${esc(f.title)}</b><small>${esc(C.TIER[f.tier] || '')}${C.prefOf(st, f).prefer.length ? ' · обычно: ' + esc(C.prefOf(st, f).prefer.map(id => C.dirName(st, id)).join(', ')) : ''}</small></span><span class="fs">${chip(x.s)}${statusAction(f, x)}<button class="ghost sm" data-a="feastcfg" data-f="${esc(f.id)}">Настроить</button></span></div>`; }).join('')}${fastLine()}<p class="hint">${esc(C.calStatus(st, M).text)}</p></div>`;
 }
 function conflictBox(x, ci) {
   return `<div class="note bad" id="conf-${esc(x.feastId || ci)}"><b>Конфликт дат.</b> ${esc(x.text)}${(x.options || []).length ? `<div class="opts">${x.options.map((o, oi) => `<div class="opt"><p>${esc(o.text)}</p><button class="pri sm" data-a="opt" data-ci="${ci}" data-oi="${oi}">Заменить — с моего согласия</button></div>`).join('')}</div>` : ''}<div class="row"><button class="ghost sm" data-a="feastcfg" data-f="${esc(x.feastId || '')}">Настроить праздник (можно пропустить)</button></div></div>`;
@@ -425,6 +436,7 @@ function card(c) {
   if (c.needDir) tags.push('<span class="tag need">Нужно выбрать направление</span>');
   if (C.isManual(c) || (c.pinned && c.status !== 'sent')) tags.push('<span class="tag pin">' + (C.isManual(c) ? 'Есть ручные правки' : 'Дата закреплена') + '</span>');
   if (c.early > 0 && c.status === 'proposed') tags.push(`<span class="tag need">Старт раньше обычного на ${c.early} дн.</span>`);
+  if (c.status === 'sent' && c.send <= T && c.end >= T) tags.push(`<span class="tag run">Идёт сбор · ${esc(leftText(c))}</span>`);
   if (goesOn) tags.push(`<span class="tag">Переходит на ${esc(C.MNOM[+D.shift(M, 1).slice(5) - 1])}</span>`);
   const ho = C.handoverFor(st, c);
   const dcol = carried
@@ -444,6 +456,7 @@ function card(c) {
   else if (c.status === 'proposed') acts += `<button class="pri" data-a="confirm" data-id="${esc(c.id)}">Подтвердить${c.early > 0 ? ' ранний старт' : ''}</button>`;
   if (c.status !== 'sent') acts += `<button class="ok" data-a="sent" data-id="${esc(c.id)}">${c.send < T ? 'Уже отправлена?' : 'Отметить отправленной'}</button><button class="ghost" data-a="edit" data-id="${esc(c.id)}">Перенести</button>${c.needDir ? '' : `<button class="ghost" data-a="pickdir" data-id="${esc(c.id)}">Заменить направление</button>`}`;
   else acts += `${!d ? `<button class="pri" data-a="pickdir" data-id="${esc(c.id)}">Выбрать направление</button>` : ''}<button class="ghost" data-a="edit" data-id="${esc(c.id)}">Даты и передача</button><button class="ghost" data-a="unsent" data-id="${esc(c.id)}">Снять отметку «отправлено»</button>`;
+  if (d) acts += `<button class="ghost" data-a="post" data-id="${esc(c.id)}">Текст поста</button>`;
   const cls = c.status === 'sent' ? 'sent' : c.status === 'confirmed' ? 'conf' : c.needDir ? 'needd' : '';
   return `<article class="item ${cls}" id="card-${esc(c.id)}">${dcol}<div class="rail"><i></i></div><div class="body"><div class="tags">${tags.join('')}</div><h3>${esc(t.main)}${t.sub ? ` <span class="pl">— ${esc(t.sub)}</span>` : ''}</h3><dl class="facts">${facts}</dl>${ask}<p class="why"><b>Почему выбрано.</b> ${esc(c.reason || '—')}</p>${src}<div class="acts">${acts}</div></div></article>`;
 }
@@ -459,7 +472,7 @@ function gridView(list) {
       const nm = c.needDir ? C.collTitle(st, c).main : C.dirName(st, c.dirId);
       inner += c.send === day ? `<div class="bar s">Рассылка: ${esc(nm)}</div>` : `<div class="bar">${day === c.end ? 'до ' : ''}${esc(nm)}</div>`;
     });
-    h += `<div class="c${day === T ? ' t' : ''}">${inner}</div>`;
+    h += `<div class="c${day === T ? ' t' : ''}${C.fastOn(day) ? ' fast' : ''}">${inner}</div>`;
   }
   return h + '</div></div><p class="hint">Тёмным — день рассылки, пунктиром — дни приёма имён, красным — праздники.</p>';
 }
@@ -472,6 +485,8 @@ function dirsView() {
   <label>Праздники с прямой связью (ключи или слова из названия)</label><input name="feastMatch" style="width:100%" value="${esc((d.feastMatch || []).join(', '))}">
   <label>Доступные даты передачи записок — «ГГГГ-ММ-ДД примечание»</label><textarea name="handovers" placeholder="2026-12-19 передача в базилике">${esc((d.handovers || []).map(x => x.date + ' ' + (x.note || '')).join('\n'))}</textarea>
   <label>Временно недоступно — «ГГГГ-ММ-ДД ГГГГ-ММ-ДД причина»</label><textarea name="unavailable" placeholder="2027-01-10 2027-01-20 нет возможности передать">${esc((d.unavailable || []).map(x => x.from + ' ' + x.to + ' ' + (x.note || '')).join('\n'))}</textarea>
+  <label>Для поста: куда передаём записки (с предлогом)</label><input name="postWhere" style="width:100%" placeholder="к мощам святой блаженной Матроны Московской" value="${esc(d.postWhere || '')}">
+  <label>Для поста: молитвенное обращение в конце</label><input name="postPrayer" style="width:100%" placeholder="Святая блаженная мати Матроно, моли Бога о нас и наших близких!" value="${esc(d.postPrayer || '')}">
   <label class="check"><input type="checkbox" name="main"${d.main !== false ? ' checked' : ''}> Основное направление</label>
   <label class="check"><input type="checkbox" name="active"${d.active !== false ? ' checked' : ''}> Использовать в планировании</label>
   <div class="acts" style="margin-top:14px"><button class="pri" type="submit">Сохранить</button><button type="button" class="danger" data-a="deldir" data-id="${esc(d.id)}">Удалить направление</button></div></form></details>`).join('');
@@ -487,6 +502,8 @@ function calView() {
   h += `<p class="hint">${esc(C.calStatus(st, y + '-01').text)}</p>`;
   const fs = C.feastsIn(st, y + '-01-01', y + '-12-31');
   h += `<h2>Праздники ${y} года и ваши настройки</h2><p class="hint">Настройка праздника действует каждый год: приоритет для проекта, куда вы обычно собираете и за сколько дней начинать.</p><div class="scroll"><table class="stack"><thead><tr><th>Дата</th><th>Праздник</th><th>Для проекта</th><th>Источник</th><th></th></tr></thead><tbody>${fs.map(f => { const p = C.prefOf(st, f), ds = st.directions.filter(d => C.matchTerm(d, f)).map(d => d.name); return `<tr><td style="white-space:nowrap">${esc(C.fmtD(f.date))}</td><td><span class="feast">${esc(f.title)}</span><br><small class="mut">${esc(C.TIER[f.tier] || '')}${ds.length ? ' · прямая связь: ' + esc(ds.join(', ')) : ''}</small></td><td>${esc(PRI[p.priority])}${p.prefer.length ? '<br><small>обычно: ' + esc(p.prefer.map(id => C.dirName(st, id)).join(', ')) + '</small>' : ''}${p.lead ? '<br><small>старт за ' + p.lead + ' дн.</small>' : ''}</td><td class="src" style="margin:0">${f.base ? 'встроенный' : esc(f.source || '—')}</td><td>${f.base ? '' : `<button class="link" data-a="delfeast" data-id="${esc(f.id)}">Удалить</button> `}<button class="sm" data-a="feastcfg" data-f="${esc(f.id)}">Настроить</button></td></tr>`; }).join('') || `<tr><td colspan="5">Нет данных за ${y} год. ${esc(C.calStatus(st, y + '-01').text)}</td></tr>`}</tbody></table></div>`;
+  const fy = C.fastsIn(y + '-01-01', y + '-12-31');
+  h += `<h2>Посты ${y} года</h2><div class="scroll"><table><thead><tr><th>Даты</th><th>Пост</th></tr></thead><tbody>${fy.map(f => `<tr><td style="white-space:nowrap">${f.from === f.to ? esc(C.fmtD(f.from)) : esc(C.fmtD(f.from)) + (f.from.slice(0, 4) !== String(y) ? ' ' + f.from.slice(0, 4) : '') + ' — ' + esc(C.fmtD(f.to)) + (f.to.slice(0, 4) !== String(y) ? ' ' + f.to.slice(0, 4) : '')}</td><td>${esc(f.title)}</td></tr>`).join('') || '<tr><td colspan="2">Нет данных</td></tr>'}</tbody></table></div><p class="hint">Многодневные посты считаются от Пасхи по тем же правилам, что и праздники. Даты 2027 года сверены с «Азбукой веры».</p>`;
   h += `<h2>Импорт из файла</h2><div class="panel" style="padding:16px 20px"><p class="hint">JSON (как в примере) или CSV: <code>дата;название;ключ;источник</code>. Чтобы год считался полным, в JSON укажите <code>"full": true, "year": ${y}</code> и все 12 месяцев. Одна или несколько дат дают статус «импортирована часть дат».</p><div class="acts"><label class="btn" for="calfile" style="margin:0;display:inline-flex;align-items:center;color:var(--ink);font-size:15px">Выбрать файл календаря</label><input type="file" id="calfile" accept=".json,.csv,.txt" hidden><button data-a="sample">Пример файла</button></div></div>`;
   h += `<h2>Добавить подтверждённую дату</h2><form id="feastform" class="panel" style="padding:6px 20px 20px"><div class="f2"><div><label>Дата</label><input name="date" type="date" required></div><div><label>Ключ (необязательно)</label><input name="key" placeholder="matrona"></div></div><label>Название праздника или памяти</label><input name="title" required style="width:100%"><label>Где подтверждено</label><input name="source" required style="width:100%" placeholder="https://azbyka.ru/days/2027-03-08"><div style="margin-top:14px"><button class="pri" type="submit">Добавить дату</button></div></form>`;
   return h;
@@ -500,6 +517,11 @@ function dataView() {
   <label class="check"><input type="checkbox" name="carryOver"${s.carryOver !== false ? ' checked' : ''}> Последний сбор месяца переходит на следующий</label>
   <label>Дата «сегодня» для проверки сценариев (пусто — настоящая дата)</label><input name="todayOverride" type="date" value="${esc(s.todayOverride || '')}">
   <div style="margin-top:14px"><button class="pri" type="submit">Сохранить правила</button></div></form>`;
+  h += `<h2>Шаблон поста</h2><form id="postform" class="panel" style="padding:6px 20px 20px"><label>Ссылка для добровольных пожертвований</label><input name="donateUrl" style="width:100%" value="${esc(s.donateUrl || '')}" placeholder="pay.cloudtips.ru/p/…">
+  <label>Текст шаблона</label><textarea name="postTpl" class="posttext" style="min-height:320px">${esc(s.postTpl || C.POST_TPL)}</textarea>
+  <p class="hint">Подстановки: <code>{дата}</code> — дата передачи записок, <code>{куда}</code> и <code>{молитва}</code> — из настроек направления, <code>{до}</code> — последний день приёма, <code>{повод}</code> — строка о празднике, <code>{праздник}</code>, <code>{дата праздника}</code>, <code>{направление}</code>, <code>{ссылка}</code>. Написанное заглавными (<code>{КУДА}</code>) подставится заглавными. Строка, где подставлять нечего, убирается сама.</p>
+  <div class="acts" style="margin-top:14px"><button class="pri" type="submit">Сохранить шаблон</button><button type="button" data-a="tplreset">Вернуть исходный шаблон</button></div></form>`;
+  if (window.TgApp && TgApp.userId) h += `<h2>Напоминания в Telegram</h2><p>Ваш Telegram ID: <span class="tgid">${esc(TgApp.userId)}</span> <button class="sm" data-a="copyid">Копировать</button></p><p class="hint">Этот номер нужен при настройке бота-напоминалки (CHAT_ID). Инструкция — в файле «КАК ВСЁ СДЕЛАНО».</p>`;
   h += `<h2>Сброс</h2><p class="hint">${st.demo ? 'Сейчас в плане демонстрационный сценарий декабря 2026: сбор к Введению (начат в ноябре) и Бари на 12 декабря.' : ''}</p><div class="acts"><button data-a="clear">Очистить сборы</button><button data-a="demo">Вернуть демонстрационный сценарий</button></div><p class="hint">Очистка удаляет только сборы — направления и календарь останутся.</p>`;
   return h;
 }
@@ -524,6 +546,20 @@ function openEdit(c, focus) {
   m.hidden = false; m.dataset.id = c.id; m.dataset.isnew = isNew ? '1' : ''; m.dataset.force = '';
   m._c = c;
   setTimeout(() => { const el = $(focus === 'dir' ? '#e-dir' : '#e-send'); el && el.focus(); }, 30);
+}
+function openPost(c) {
+  const m = $('#modal'), t = C.collTitle(st, c);
+  m.innerHTML = `<div role="dialog" aria-label="Текст поста"><h2 style="margin-top:0">Текст поста</h2><p class="hint">${esc(t.main)} · приём ${esc(C.fmtR(c.send, c.end))}. Текст можно поправить прямо здесь перед копированием; шаблон меняется в «Данные и настройки».</p>
+  <textarea id="posttext" class="posttext">${esc(C.postText(st, c))}</textarea>
+  <div class="acts" style="margin-top:14px"><button class="pri" data-a="copypost">Копировать</button><button data-a="close">Закрыть</button></div></div>`;
+  m.hidden = false; m.dataset.id = c.id;
+}
+async function copyText(text, ok) {
+  try { await navigator.clipboard.writeText(text); toast(ok); return; } catch (x) {}
+  const ta = document.createElement('textarea'); ta.value = text; ta.setAttribute('readonly', ''); ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
+  document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0, text.length);
+  let done = false; try { done = document.execCommand('copy'); } catch (x) {}
+  ta.remove(); toast(done ? ok : 'Не получилось скопировать — выделите текст и скопируйте вручную');
 }
 function closeModal() { const m = $('#modal'); m.hidden = true; m.innerHTML = ''; }
 function saveEdit(form) {
@@ -608,6 +644,10 @@ document.addEventListener('click', e => {
   else if (a === 'dir' && c) openEdit(c, 'dir');
   else if (a === 'add') openEdit(null);
   else if (a === 'close') closeModal();
+  else if (a === 'post' && c) openPost(c);
+  else if (a === 'copypost') copyText($('#posttext').value, 'Текст поста скопирован');
+  else if (a === 'copyid') copyText(String(TgApp.userId), 'ID скопирован');
+  else if (a === 'tplreset') { const t = document.querySelector('#postform textarea'); if (t) t.value = C.POST_TPL; toast('Исходный шаблон подставлен — нажмите «Сохранить шаблон»'); }
   else if (a === 'delc') { const m = $('#modal'); if (b.dataset.sure) { st.collections = st.collections.filter(x => x.id !== m.dataset.id); closeModal(); save(); render(); toast('Сбор удалён'); } else { b.dataset.sure = '1'; b.textContent = 'Точно удалить?'; } }
   else if (a === 'apply') { st = C.applySuggestion(st, M); save(); render(); toast('Изменение применено с вашего согласия'); }
   else if (a === 'dismiss') { st.reports[M].suggestion = null; save(); render(); }
@@ -650,6 +690,11 @@ document.addEventListener('submit', e => {
     delete st.built[D.mo(date)]; delete st.built[D.mo(D.add(date, -10))];
     save(); render(); toast('Дата добавлена. Пересчитайте план месяца');
   }
+  if (f.id === 'postform') {
+    const tpl = String(fd.get('postTpl') || '').replace(/\r\n/g, '\n').trim();
+    st.settings.postTpl = tpl === C.POST_TPL ? '' : tpl; st.settings.donateUrl = String(fd.get('donateUrl') || '').trim();
+    save(); render(); toast('Шаблон поста сохранён');
+  }
   if (f.id === 'setform') {
     const s = st.settings;
     s.target = Math.max(1, +fd.get('target') || 5); s.mode = fd.get('mode'); s.plannedDays = +fd.get('plannedDays') || 6; s.carryDays = +fd.get('carryDays') || 3;
@@ -666,6 +711,7 @@ document.addEventListener('submit', e => {
     d.handovers = lines(fd.get('handovers')).map(l => { const p = l.split(/\s+/); return D.ok(p[0]) ? { date: p[0], note: p.slice(1).join(' ') } : null; }).filter(Boolean);
     d.unavailable = lines(fd.get('unavailable')).map(l => { const p = l.split(/\s+/); return D.ok(p[0]) && D.ok(p[1]) ? { from: p[0], to: p[1], note: p.slice(2).join(' ') } : null; }).filter(Boolean);
     d.active = !!fd.get('active'); d.main = !!fd.get('main');
+    d.postWhere = String(fd.get('postWhere') || '').trim(); d.postPrayer = String(fd.get('postPrayer') || '').trim();
     save(); render(); toast('Направление сохранено');
   }
 });

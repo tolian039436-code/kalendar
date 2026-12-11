@@ -79,5 +79,7 @@ var TgApp = (function () {
 
   function tap() { try { tg.HapticFeedback.selectionChanged(); } catch (e) {} }
 
-  return { tg: tg, cloud: cloud, load: load, save: save, onResume: onResume, tap: tap };
+  var userId = tg.initDataUnsafe && tg.initDataUnsafe.user ? tg.initDataUnsafe.user.id : null;
+
+  return { tg: tg, userId: userId, cloud: cloud, load: load, save: save, onResume: onResume, tap: tap };
 })();
