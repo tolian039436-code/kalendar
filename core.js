@@ -437,6 +437,19 @@ var Core = (function () {
     return st;
   }
 
+  // Одним нажатием: сбор к празднику с готовыми датами (по тем же правилам, что и автоплан)
+  function planFeast(st, f, today) {
+    var cs = cands(st, f), w0 = windowOf(st, f, cs[0] && cs[0].d);
+    var cand = cs.find(function (x) { var w = windowOf(st, f, x.d); return avail(x.d, w.ideal < today ? today : w.ideal, w.end); }) || null;
+    var w = windowOf(st, f, cand ? cand.d : null) || w0;
+    var send = w.ideal < today ? today : w.ideal, end = w.end < send ? send : w.end;
+    var c = { id: uid(), dirId: cand ? cand.d.id : null, link: cand ? cand.link : null, needDir: !cand, feastId: f.id, send: send, end: end, std: w.ideal,
+      status: 'proposed', kind: 'feast', pinned: true,
+      reason: 'Запланировано вами с главного экрана. Повод: ' + f.title + ', ' + fmtD(f.date) + '. Приём имён за ' + w.lead + ' дн. до ' + (w.ho ? 'передачи (' + fmtD(w.ho.date) + ')' : 'праздника') + (send !== w.ideal ? ', начало сдвинуто на сегодня' : '') + '.' + (cand ? '' : ' Направление ещё не выбрано.') };
+    st.collections.push(c);
+    return c;
+  }
+
   // Статус праздника «сейчас»: план, нужно направление, конфликт, пропущен, прошёл, ещё не спланирован
   function feastStatus(st, f, today) {
     var pr = prefOf(st, f);
@@ -580,6 +593,6 @@ var Core = (function () {
     feastStatus: feastStatus, undecided: undecided,
     buildMonth: buildMonth, applySuggestion: applySuggestion, applyOption: applyOption, importCalendar: importCalendar, feastId: feastId,
     seed: seed, upgrade: upgrade, SAMPLE_CAL: SAMPLE_CAL,
-    fastsIn: fastsIn, fastOn: fastOn };
+    fastsIn: fastsIn, fastOn: fastOn, planFeast: planFeast, avail: avail };
 })();
 if (typeof module !== 'undefined') module.exports = Core;

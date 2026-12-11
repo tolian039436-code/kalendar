@@ -209,6 +209,42 @@ button.sm{min-height:36px;padding:6px 12px;font-size:14px}
 .ms{background:var(--panel);border-radius:10px;padding:6px 8px;font-size:12px;color:var(--mut)}.ms b{display:block;color:var(--ink);font-size:14px}
 .ms.full{background:var(--greensoft)}.ms.none,.ms.part{background:var(--goldsoft)}
 .mnav.cal{max-width:320px;margin-top:8px}
+/* ---------- Главный экран «Сейчас» ---------- */
+.feed h2.sec{font-size:22px;margin:26px 0 10px;display:flex;align-items:baseline;gap:10px}.feed h2.sec:first-child{margin-top:4px}
+.feed h2.sec small{font:500 14px "Golos Text",system-ui,sans-serif;color:var(--mut)}
+.ncard{display:grid;grid-template-columns:92px minmax(0,1fr);gap:16px;background:var(--slab);color:var(--slabink);border-radius:18px;padding:20px 22px;margin-bottom:12px}
+.ncard .nleft{text-align:center}.ncard .nn{font-family:Literata,Georgia,serif;font-size:64px;line-height:.9;font-weight:700;color:var(--slabgold)}
+.ncard .nl{font-size:13px;color:var(--slabmut);margin-top:4px}
+.ncard h3{font-family:Literata,Georgia,serif;font-size:24px;line-height:1.15;margin:0 0 6px}.ncard h3 span{font-weight:400;color:var(--slabmut)}
+.ncard .nmeta{margin:2px 0;font-size:15px;color:var(--slabmut)}.ncard .nmeta b{color:var(--slabink);font-weight:600}
+.ncard .nwarn{margin:8px 0 0;font-size:14px;color:var(--slabgold);font-weight:600}
+.ncard .acts{margin-top:12px}.ncard button{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.16);color:var(--slabink)}
+.ncard button.pri{background:var(--slabgold);border-color:var(--slabgold);color:#1f1d1b}
+.ncard.urgent{background:var(--red)}.ncard.urgent .nn,.ncard.urgent .nwarn{color:#fff}.ncard.urgent .nl,.ncard.urgent h3 span,.ncard.urgent .nmeta{color:#f6d9da}
+@media(max-width:560px){.ncard{grid-template-columns:64px minmax(0,1fr);padding:18px 16px;gap:12px}.ncard .nn{font-size:46px}.ncard h3{font-size:20px}}
+.soon{border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.srow{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}.srow:first-child{border-top:0}
+.srow .sd{font-family:Literata,Georgia,serif;font-weight:700;color:var(--red);line-height:1.1}.srow .sd b{display:block;font-size:26px}.srow .sd small{font:500 12px "Golos Text",system-ui,sans-serif;color:var(--mut)}
+.srow .st b{font-weight:600}.srow .st small{display:block;color:var(--mut);font-size:13px}
+.srow .sa{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
+.srow.feast{background:var(--goldsoft)}
+@media(max-width:600px){.srow{grid-template-columns:52px minmax(0,1fr)}.srow .sa{grid-column:2;justify-content:flex-start}}
+details.past{margin-top:26px;border-top:1px solid var(--line)}details.past summary{cursor:pointer;padding:14px 0;font-weight:600;color:var(--mut)}
+.prow{display:flex;gap:10px;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}.prow span{color:var(--mut);white-space:nowrap}
+/* ---------- Мини-календарь месяца ---------- */
+.mnav-m{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 4px}.mnav-m h2{margin:0;font-size:22px}
+@media(min-width:980px){.mnav-m{display:none}}
+@media(max-width:979px){.layout .mainc{order:1}.layout .hero{order:2}.layout .side{order:3}}
+.mcal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;margin:10px 0 6px}
+.mcal .h{font-size:11px;color:var(--mut);text-align:center;padding-bottom:2px}
+.mcal .c{min-height:54px;background:var(--panel);border-radius:8px;padding:4px 3px 5px;display:flex;flex-direction:column;gap:2px}
+.mcal .c.o{background:none}.mcal .c.t{box-shadow:inset 0 0 0 2px var(--ink)}
+.mcal .dn{font-size:13px;font-weight:600;display:flex;align-items:center;gap:3px;padding-left:2px}
+.mcal .dot{width:7px;height:7px;border-radius:50%;background:var(--red);flex:none}
+.mcal .ln{height:6px;border-radius:0;margin:0 -3px}.mcal .ln.s{border-radius:4px 0 0 4px;margin-left:0}.mcal .ln.e{border-radius:0 4px 4px 0;margin-right:0}.mcal .ln.s.e{border-radius:4px}
+.mcal .c.ov{background:var(--goldsoft)}
+.mleg{display:grid;gap:4px;font-size:13px;margin:8px 0 4px}.mleg div{display:flex;gap:8px;align-items:center}.mleg i{width:18px;height:6px;border-radius:3px;flex:none}.mleg span{color:var(--mut)}
+
 .side label{margin-top:12px}
 </style>
 </head>
@@ -219,7 +255,7 @@ button.sm{min-height:36px;padding:6px 12px;font-size:14px}
       <div><h1>Календарь сборов</h1><p>Молитвы на все случаи жизни</p></div></div>
     <div id="store" class="store">Загрузка плана…</div>
   </div>
-  <nav class="tabs" id="tabs"><button data-tab="plan">План</button><button data-tab="dirs">Направления</button><button data-tab="cal">Церковный календарь</button><button data-tab="data">Данные и настройки</button></nav>
+  <nav class="tabs" id="tabs"><button data-tab="now">Сейчас</button><button data-tab="plan">Месяц</button><button data-tab="dirs">Направления</button><button data-tab="cal">Церковный календарь</button><button data-tab="data">Данные и настройки</button></nav>
 </div></header>
 <main id="app" class="wrap"><p class="empty">Загрузка плана…</p></main>
 <div id="modal" class="modal" hidden></div>
@@ -230,7 +266,7 @@ button.sm{min-height:36px;padding:6px 12px;font-size:14px}
 {
 const C = Core, D = C.D;
 const LS = 'kalendar-sborov-v1';
-let st = null, M = null, tab = 'plan', view = 'list';
+let st = null, M = null, tab = 'now', view = 'list';
 const store = { mode: 'init', ref: null, writing: false, pending: false, err: null };
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -274,7 +310,7 @@ function renderStore() {
 function start(s) {
   st = migrate(s);
   M = D.mo(today());
-  try { const h = location.hash.slice(1); if (['plan', 'dirs', 'cal', 'data'].includes(h)) tab = h; } catch (e) {}
+  try { const h = location.hash.slice(1); if (['now', 'plan', 'dirs', 'cal', 'data'].includes(h)) tab = h; } catch (e) {}
   ensureBuilt(); render(); renderStore();
 }
 async function boot() {
@@ -334,7 +370,7 @@ const STATUS = {
 function render() {
   document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-current', b.dataset.tab === tab));
   const app = $('#app');
-  app.innerHTML = tab === 'plan' ? planView() : tab === 'dirs' ? dirsView() : tab === 'cal' ? calView() : dataView();
+  app.innerHTML = tab === 'now' ? nowView() : tab === 'plan' ? planView() : tab === 'dirs' ? dirsView() : tab === 'cal' ? calView() : dataView();
 }
 function occasion(c) {
   const f = c.feastId && C.feastById(st, c.feastId);
@@ -419,12 +455,16 @@ function planView() {
   const short = (r.conflicts || []).filter(x => x.kind === 'shortfall');
   if (short.length || r.suggestion) main += `<div class="note warn">${short.map(x => `<b>Не всё помещается.</b> ${esc(x.text)}`).join(' ')}${r.suggestion ? `<p style="margin:10px 0 0"><b>Предлагаю:</b> ${esc(r.suggestion.text)}${st.settings.mode === 'new' ? ' Другой вариант — считать цель как «пять активных сборов».' : ''}</p><div class="row"><button class="pri" data-a="apply">Согласен, применить</button><button data-a="dismiss">Оставить как есть</button></div>` : ''}</div>`;
   (r.notes || []).forEach(x => { main += `<div class="note info">${esc(x.text || x)}</div>`; });
+  const notes = main; main = '';
   const wide = window.matchMedia('(min-width:761px)').matches;
   main += `<div class="strip"><div class="hd"><b>План месяца — ${esc(C.monthTitle(M).toLowerCase())}</b><div class="vt" role="group" aria-label="Вид"><button data-a="view" data-v="list" aria-pressed="${view === 'list'}">Список</button><button data-a="view" data-v="grid" aria-pressed="${view === 'grid'}">Календарь</button></div></div>`;
   if (view === 'grid' && wide) main += gridView(list) + '</div>';
-  else main += strip(list) + '</div>' + (list.length ? `<div class="tl">${list.map(card).join('')}</div>` : '<p class="empty">В этом месяце сборов нет.</p>');
+  else if (view === 'grid') main += miniCal(list) + '</div>';
+  else main += miniCal(list) + strip(list) + '</div>' + (list.length ? `<div class="tl">${list.map(card).join('')}</div>` : '<p class="empty">В этом месяце сборов нет.</p>');
+  main = main.replace('<div class="tl">', notes + '<div class="tl">');
+  if (main.indexOf(notes) < 0) main += notes;
   main += feastPanel();
-  return `<div class="layout"><div class="hero">${nextBlock()}${undecidedBlock()}</div>${sidePanel(list)}<div class="mainc">${main}</div></div>`;
+  return `<div class="layout"><div class="hero">${undecidedBlock()}</div>${sidePanel(list)}<div class="mainc">${main}</div></div>`;
 }
 function card(c) {
   const d = C.dirById(st, c.dirId), f = c.feastId && C.feastById(st, c.feastId), T = today(), t = C.collTitle(st, c);
@@ -457,6 +497,54 @@ function card(c) {
   else acts += `${!d ? `<button class="pri" data-a="pickdir" data-id="${esc(c.id)}">Выбрать направление</button>` : ''}<button class="ghost" data-a="edit" data-id="${esc(c.id)}">Даты и передача</button><button class="ghost" data-a="unsent" data-id="${esc(c.id)}">Снять отметку «отправлено»</button>`;
   const cls = c.status === 'sent' ? 'sent' : c.status === 'confirmed' ? 'conf' : c.needDir ? 'needd' : '';
   return `<article class="item ${cls}" id="card-${esc(c.id)}">${dcol}<div class="rail"><i></i></div><div class="body"><div class="tags">${tags.join('')}</div><h3>${esc(t.main)}${t.sub ? ` <span class="pl">— ${esc(t.sub)}</span>` : ''}</h3><dl class="facts">${facts}</dl>${ask}<p class="why"><b>Почему выбрано.</b> ${esc(c.reason || '—')}</p>${src}<div class="acts">${acts}</div></div></article>`;
+}
+const PAL = ['#3d5a80', '#2c6b3c', '#a0522d', '#7b4b94', '#2a7a7a', '#8a6512', '#5c6b73'];
+function miniCal(list) {
+  const s = S(), e = E(), off = (D.wd(s) + 6) % 7, T = today(), fs = C.feastsIn(st, s, e);
+  const cl = list.map((c, i) => ({ c, col: PAL[i % PAL.length] }));
+  let h = `<div class="mnav-m"><button data-a="month" data-d="-1" aria-label="Предыдущий месяц">‹</button><h2>${esc(C.monthTitle(M))}</h2><button data-a="month" data-d="1" aria-label="Следующий месяц">›</button></div>`;
+  h += '<div class="mcal">' + ['пн', 'вт', 'ср', 'чт', 'пт', 'сб', 'вс'].map(x => `<div class="h">${x}</div>`).join('');
+  for (let i = 0; i < off; i++) h += '<div class="c o"></div>';
+  for (let day = s; day <= e; day = D.add(day, 1)) {
+    const on = cl.filter(x => x.c.send <= day && x.c.end >= day), fe = fs.filter(f => f.date === day);
+    const wd = (D.wd(day) + 6) % 7;
+    h += `<div class="c${day === T ? ' t' : ''}${on.length > 1 ? ' ov' : ''}" title="${esc([C.fmtD(day)].concat(fe.map(f => f.title), on.map(x => C.collTitle(st, x.c).main)).join(' · '))}"><div class="dn">${+day.slice(8)}${fe.length ? '<i class="dot"></i>' : ''}</div>${on.map(x => `<div class="ln${x.c.send === day || wd === 0 ? ' s' : ''}${x.c.end === day || wd === 6 ? ' e' : ''}" style="background:${x.col}"></div>`).join('')}</div>`;
+  }
+  h += '</div>';
+  h += `<div class="mleg">${cl.map(x => `<div><i style="background:${x.col}"></i><b>${esc(C.collTitle(st, x.c).main)}</b><span>${esc(C.fmtR(x.c.send, x.c.end))}</span></div>`).join('')}${fs.length ? `<div><i class="dot" style="width:7px;height:7px;border-radius:50%;background:var(--red)"></i><span>праздник; дни на жёлтом фоне — сборы накладываются</span></div>` : ''}</div>`;
+  return h;
+}
+/* ---------- Главный экран: что делать сейчас ---------- */
+function tripDate(c) { const ho = C.handoverFor(st, c); return ho ? { d: ho.date, sure: true } : { d: D.add(c.end, 1), sure: false }; }
+function nowCard(c, T) {
+  const d = C.dirById(st, c.dirId), t = C.collTitle(st, c), n = D.diff(c.end, T) + 1, tr = tripDate(c), late = c.status !== 'sent';
+  return `<article class="ncard${n <= 1 ? ' urgent' : ''}"><div class="nleft"><div class="nn">${n <= 1 ? '1' : n}</div><div class="nl">${n <= 1 ? 'последний день' : plural(n, 'день', 'дня', 'дней') + ' осталось'}</div></div>
+  <div class="nbody"><h3>${esc(d ? d.name : t.main)}${d && d.place ? ` <span>— ${esc(d.place)}</span>` : ''}</h3>
+  <p class="nmeta"><b>Приём имён до ${esc(C.fmtD(c.end))}</b> включительно · ${esc(leftText(c))}</p>
+  <p class="nmeta">${tr.sure ? 'Передача записок' : 'Поездка'}: <b>${esc(C.fmtD(tr.d, true))}</b>${tr.sure ? '' : ' (ориентировочно, день после приёма)'}</p>
+  ${c.feastId ? `<p class="nmeta">${esc(occasion(c))}</p>` : ''}
+  ${late ? '<p class="nwarn">Рассылка ещё не отмечена отправленной.</p>' : ''}
+  <div class="acts">${c.needDir ? `<button class="pri sm" data-a="pickdir" data-id="${esc(c.id)}">Выбрать направление</button>` : late ? `<button class="pri sm" data-a="sent" data-id="${esc(c.id)}">Отметить отправленной</button>` : ''}<button class="sm" data-a="goto" data-m="${esc(D.mo(c.send))}" data-id="${esc(c.id)}">Открыть в плане</button></div></div></article>`;
+}
+function nowView() {
+  const T = today(), H = 21, all = st.collections.slice().sort((a, b) => a.send < b.send ? -1 : 1);
+  const run = all.filter(c => c.send <= T && c.end >= T).sort((a, b) => a.end < b.end ? -1 : 1);
+  const plan = all.filter(c => c.send > T && c.send <= D.add(T, H));
+  const used = new Set(all.map(c => c.feastId).filter(Boolean));
+  const feasts = C.feastsIn(st, T, D.add(T, H + 7)).filter(f => !used.has(f.id)).map(f => ({ f, x: C.feastStatus(st, f, T) })).filter(o => o.x.s === 'unplanned' || o.x.s === 'conflict');
+  const past = all.filter(c => c.end < T).sort((a, b) => a.end < b.end ? 1 : -1);
+  let h = '<div class="feed">';
+  h += `<h2 class="sec">Сейчас идёт <small>${run.length ? run.length + ' ' + plural(run.length, 'сбор', 'сбора', 'сборов') : ''}</small></h2>`;
+  h += run.length ? run.map(c => nowCard(c, T)).join('') : '<p class="empty" style="padding:8px 0">Сейчас открытых сборов нет.</p>';
+  const rows = plan.map(c => ({ k: c.send, html: (() => { const n = D.diff(c.send, T), t = C.collTitle(st, c);
+      return `<div class="srow"><div class="sd"><b>${+c.send.slice(8)}</b><small>${esc(MSHORT[+c.send.slice(5, 7) - 1])} · ${esc(rel(c.send))}</small></div><div class="st"><b>Рассылка: ${esc(t.main)}</b><small>Приём ${esc(C.fmtR(c.send, c.end))}${c.feastId ? ' · ' + esc(occasion(c)) : ''}${c.status === 'confirmed' ? ' · подтверждено' : ''}</small></div><div class="sa">${c.needDir ? `<button class="pri sm" data-a="pickdir" data-id="${esc(c.id)}">Выбрать направление</button>` : c.status === 'proposed' ? `<button class="sm" data-a="confirm" data-id="${esc(c.id)}">Подтвердить</button>` : ''}<button class="ghost sm" data-a="goto" data-m="${esc(D.mo(c.send))}" data-id="${esc(c.id)}">В плане</button></div></div>`; })() }))
+    .concat(feasts.map(o => ({ k: o.f.date, html: `<div class="srow feast"><div class="sd"><b>${+o.f.date.slice(8)}</b><small>${esc(MSHORT[+o.f.date.slice(5, 7) - 1])} · ${esc(rel(o.f.date))}</small></div><div class="st"><b>${esc(o.f.title)}</b><small>${esc(C.TIER[o.f.tier] || '')} · сбор ещё не объявлен${C.cands(st, o.f)[0] ? ' · обычно: ' + esc(C.cands(st, o.f)[0].d.name) : ''}</small></div><div class="sa">${o.x.s === 'conflict' ? statusAction(o.f, o.x) : `<button class="pri sm" data-a="planf" data-f="${esc(o.f.id)}">Запланировать</button>`}</div></div>` })))
+    .sort((a, b) => a.k < b.k ? -1 : 1);
+  h += `<h2 class="sec">Скоро начинать <small>ближайшие 3 недели</small></h2>`;
+  h += rows.length ? `<div class="soon">${rows.map(r => r.html).join('')}</div>` : '<p class="empty" style="padding:8px 0">В ближайшие три недели новых сборов и важных праздников нет.</p>';
+  const fl = C.fastOn(T); if (fl && !fl.one) h += `<p class="fastline">Сейчас <b>${esc(fl.title)}</b> — до ${esc(C.fmtD(fl.to))}.</p>`;
+  if (past.length) h += `<details class="past"><summary>Прошедшие сборы · ${past.length}</summary>${past.slice(0, 40).map(c => `<div class="prow"><b>${esc(C.collTitle(st, c).main)}</b><span>${esc(C.fmtR(c.send, c.end))} · ${c.status === 'sent' ? 'отправлено' : 'не отмечено'}</span></div>`).join('')}</details>`;
+  return h + '</div>';
 }
 function gridView(list) {
   const s = S(), e = E(), off = (D.wd(s) + 6) % 7, T = today();
@@ -629,6 +717,12 @@ document.addEventListener('click', e => {
   else if (a === 'dir' && c) openEdit(c, 'dir');
   else if (a === 'add') openEdit(null);
   else if (a === 'close') closeModal();
+  else if (a === 'planf') {
+    const f = C.feastById(st, b.dataset.f); if (!f) return;
+    const nc = C.planFeast(st, f, today()); save(); render();
+    toast('Запланировано: рассылка ' + C.fmtD(nc.send) + ', приём до ' + C.fmtD(nc.end));
+    if (nc.needDir) openPickDir(nc);
+  }
   else if (a === 'copyid') copyText(String(TgApp.userId), 'ID скопирован');
   else if (a === 'delc') { const m = $('#modal'); if (b.dataset.sure) { st.collections = st.collections.filter(x => x.id !== m.dataset.id); closeModal(); save(); render(); toast('Сбор удалён'); } else { b.dataset.sure = '1'; b.textContent = 'Точно удалить?'; } }
   else if (a === 'apply') { st = C.applySuggestion(st, M); save(); render(); toast('Изменение применено с вашего согласия'); }
@@ -755,7 +849,7 @@ document.addEventListener('click', async e => {
   const ta = document.querySelector('#filebox textarea');
   try { await navigator.clipboard.writeText(ta.value); toast('Скопировано'); } catch (x) { ta.select(); toast('Выделено — скопируйте вручную'); }
 });
-window.addEventListener('hashchange', () => { const h = location.hash.slice(1); if (['plan', 'dirs', 'cal', 'data'].includes(h) && h !== tab && st) { tab = h; render(); } });
+window.addEventListener('hashchange', () => { const h = location.hash.slice(1); if (['now', 'plan', 'dirs', 'cal', 'data'].includes(h) && h !== tab && st) { tab = h; render(); } });
 window.matchMedia('(min-width:761px)').addEventListener('change', () => st && render());
 renderStore();
 boot();

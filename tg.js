@@ -58,14 +58,14 @@ var TgApp = (function () {
   /* ---------- Кнопка «Назад» Telegram ----------
      Открыто окно — закрывает его; открыта не «План» — возвращает на «План». */
   function modalOpen() { var m = document.getElementById('modal'); return m && !m.hidden; }
-  function onPlan() { var b = document.querySelector('#tabs button[data-tab="plan"]'); return !b || b.getAttribute('aria-current') === 'true'; }
+  function onPlan() { var b = document.querySelector('#tabs button[data-tab="now"]'); return !b || b.getAttribute('aria-current') === 'true'; }
   function syncBack() { if (modalOpen() || !onPlan()) tg.BackButton.show(); else tg.BackButton.hide(); }
   tg.BackButton.onClick(function () {
     if (modalOpen()) {
       var c = document.querySelector('#modal [data-a="close"]');
       if (c) c.click(); else { var m = document.getElementById('modal'); m.hidden = true; m.innerHTML = ''; }
     } else {
-      var p = document.querySelector('#tabs button[data-tab="plan"]'); if (p) p.click();
+      var p = document.querySelector('#tabs button[data-tab="now"]'); if (p) p.click();
     }
     window.scrollTo(0, 0);
   });
