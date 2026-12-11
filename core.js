@@ -532,36 +532,6 @@ var Core = (function () {
   }
   function fastOn(day) { return fastsIn(day, day)[0] || null; }
 
-  /* ---------- Шаблон поста ---------- */
-  var POST_TPL = '🙏 {ДАТА} — ПЕРЕДАДИМ ЗАПИСКИ {КУДА}\n\nДорогие братья и сёстры!\n\nИногда особенно хочется помолиться за тех, кто далеко: за сына в дороге, за маму, которая болеет, за близкого человека, которому сейчас трудно.\n\n{дата} мы передадим ваши записки {куда}. Если вы не можете приехать сами, напишите имена тех, за кого хотите помолиться.\n\n{повод}\n\n🕊 О здравии — можно подать имена детей и родителей, болящих, воинов, тех, кто находится в пути или в опасности. Можно попросить и о мире в семье, о примирении близких.\n\n🕯 Об упокоении — можно подать имена усопших родных и близких.\n\nКак написать записку:\n\nО здравии: Марии, Александра, Наталии.\nОб упокоении: Иоанна, Анны, Сергия.\n\n📅 Принимаем записки до {до} включительно.\n\nОставляйте имена в комментариях или присылайте в личные сообщения группы. Пожалуйста, указывайте только имена, данные при Крещении, без фамилий и личных подробностей.\n\n━━━━━━━━━━━━━━━\n❤ Записки принимаем независимо от пожертвования.\nЕсли вы хотите помочь с оплатой дороги и организационных расходов, это можно сделать по желанию:\n👉 {ссылка}\n━━━━━━━━━━━━━━━\n\n📸 После поездки поделимся фотографиями и видео.\n\n{молитва} 🙏';
-  var POST_DEF = {
-    jerusalem: { postWhere: 'ко Гробу Господню в Иерусалиме', postPrayer: 'Господи Иисусе Христе, Сыне Божий, помилуй нас и наших близких!' },
-    corfu: { postWhere: 'к мощам святителя Спиридона Тримифунтского на Корфу', postPrayer: 'Святителю отче Спиридоне, моли Бога о нас и наших близких!' },
-    bari: { postWhere: 'к мощам святителя Николая Чудотворца в Бари', postPrayer: 'Святителю отче Николае, моли Бога о нас и наших близких!' },
-    matrona: { postWhere: 'к мощам святой блаженной Матроны Московской', postPrayer: 'Святая блаженная мати Матроно, моли Бога о нас и наших близких!' },
-    nazareth: { postWhere: 'в храм Благовещения в Назарете', postPrayer: 'Пресвятая Богородице, спаси нас!' }
-  };
-  function postText(st, c) {
-    var d = dirById(st, c.dirId), f = c.feastId ? feastById(st, c.feastId) : null, ho = handoverFor(st, c);
-    var hd = ho ? ho.date : D.add(c.end, 1);
-    var v = {
-      'дата': fmtD(hd), 'куда': d ? (d.postWhere || d.place || d.name) : '[куда — выберите направление]', 'до': fmtD(c.end),
-      'праздник': f ? f.title : '', 'дата праздника': f ? fmtD(f.date) : '',
-      'повод': !f ? '' : f.date === hd ? '✨ Записки передадим в самый день праздника — «' + f.title + '».' : '✨ Ближайший праздник — «' + f.title + '», ' + fmtD(f.date) + '.',
-      'ссылка': (st.settings.donateUrl || '').trim(), 'молитва': d ? (d.postPrayer || '').trim() : '', 'направление': d ? d.name : ''
-    };
-    var tpl = st.settings.postTpl || POST_TPL;
-    var lines = tpl.split('\n').map(function (line) {
-      var used = 0, empty = 0;
-      var out = line.replace(/\{([^{}]+)\}/g, function (m, k) {
-        var key = k.trim().toLowerCase(); if (!(key in v)) return m;
-        used++; var val = v[key]; if (!val) empty++;
-        return k === k.toUpperCase() && k !== k.toLowerCase() ? val.toUpperCase() : val;
-      });
-      return used && used === empty ? null : out; // строка, где всё подставляемое пусто, убирается
-    }).filter(function (x) { return x !== null; });
-    return lines.join('\n').replace(/\n{3,}/g, '\n\n').trim();
-  }
 
   function dirDefaults() {
     return [
@@ -580,9 +550,6 @@ var Core = (function () {
     st.calendar.entries = st.calendar.entries || []; st.calendar.months = st.calendar.months || {}; st.calendar.fullYears = st.calendar.fullYears || {};
     st.settings = st.settings || {};
     if (st.settings.leadDays === undefined) st.settings.leadDays = 6;
-    if (st.settings.donateUrl === undefined) st.settings.donateUrl = 'pay.cloudtips.ru/p/02629617';
-    if (st.settings.postTpl === undefined) st.settings.postTpl = '';
-    (st.directions || []).forEach(function (d) { var x = POST_DEF[d.id] || {}; if (d.postWhere === undefined) d.postWhere = x.postWhere || ''; if (d.postPrayer === undefined) d.postPrayer = x.postPrayer || ''; });
     if (!(st.v >= 2)) {
       st.directions.forEach(function (d) { if (d.main === undefined) d.main = true; });
       st.collections.forEach(function (c) {
@@ -613,6 +580,6 @@ var Core = (function () {
     feastStatus: feastStatus, undecided: undecided,
     buildMonth: buildMonth, applySuggestion: applySuggestion, applyOption: applyOption, importCalendar: importCalendar, feastId: feastId,
     seed: seed, upgrade: upgrade, SAMPLE_CAL: SAMPLE_CAL,
-    fastsIn: fastsIn, fastOn: fastOn, POST_TPL: POST_TPL, postText: postText };
+    fastsIn: fastsIn, fastOn: fastOn };
 })();
 if (typeof module !== 'undefined') module.exports = Core;
