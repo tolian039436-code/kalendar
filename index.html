@@ -5,6 +5,14 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <title>Календарь сборов</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<meta name="theme-color" content="#ffffff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Сборы">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&family=Literata:opsz,wght@7..72,400;7..72,700&display=swap" rel="stylesheet">
 <style>
@@ -267,6 +275,7 @@ details.past{margin-top:26px;border-top:1px solid var(--line)}details.past summa
 const C = Core, D = C.D;
 const LS = 'kalendar-sborov-v1';
 let st = null, M = null, tab = 'now', view = 'list';
+const standalone = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
 const store = { mode: 'init', ref: null, writing: false, pending: false, err: null };
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -304,6 +313,7 @@ function renderStore() {
   const el = $('#store');
   if (store.mode === 'tg') { el.className = 'store cloud'; el.innerHTML = '<span><b>' + (store.writing ? 'Сохраняю…' : 'Сохранено в Telegram') + '</b> · один план на всех ваших устройствах</span>'; }
   else if (store.mode === 'cloud') { el.className = 'store cloud'; el.innerHTML = '<span><b>' + (store.writing ? 'Сохраняю…' : 'Сохранено в аккаунте') + '</b> · один план на всех устройствах</span>'; }
+  else if (store.mode === 'local' && standalone && !store.err) { el.className = 'store cloud'; el.innerHTML = '<span><b>Сохранено на этом телефоне</b> · работает и без интернета</span>'; }
   else if (store.mode === 'local') { el.className = 'store local'; el.innerHTML = '<span><b>Только это устройство</b> · не синхронизируется, переносите экспортом' + (store.err ? ' (' + esc(store.err) + ')' : '') + '</span>'; }
   else { el.className = 'store'; el.textContent = 'Подключаю хранилище…'; }
 }
@@ -594,7 +604,7 @@ function calView() {
 }
 function dataView() {
   const s = st.settings;
-  let h = `<h2>Где хранится план</h2><p>${store.mode === 'tg' ? 'План хранится в облаке Telegram, привязан к вашему аккаунту Telegram и этому боту. Откройте приложение на телефоне или компьютере — увидите тот же план. Другие пользователи бота вашего плана не видят.' : store.mode === 'cloud' ? 'План лежит в вашем личном хранилище этой страницы на claude.ai. Откройте ту же ссылку на телефоне, войдя в тот же аккаунт claude.ai, — увидите тот же план. Другие люди, даже если вы поделитесь ссылкой, вашего плана не видят.' : 'Сейчас план хранится только в этом браузере. Это не синхронизация: на другом устройстве плана не будет. Чтобы перенести план, сделайте экспорт здесь и импорт там. Общее хранилище включается само, когда страница открыта как артефакт claude.ai и вы вошли в аккаунт.'}</p>`;
+  let h = `<h2>Где хранится план</h2><p>${store.mode === 'local' && standalone ? 'План хранится в памяти этого приложения на телефоне и открывается даже без интернета. Он не синхронизируется: у приложения в Telegram и у сайта в Safari свой отдельный план. Чтобы перенести план, сделайте экспорт здесь и импорт там. Если удалить иконку с экрана «Домой», план удалится вместе с ней — время от времени делайте экспорт.' : store.mode === 'tg' ? 'План хранится в облаке Telegram, привязан к вашему аккаунту Telegram и этому боту. Откройте приложение на телефоне или компьютере — увидите тот же план. Другие пользователи бота вашего плана не видят.' : store.mode === 'cloud' ? 'План лежит в вашем личном хранилище этой страницы на claude.ai. Откройте ту же ссылку на телефоне, войдя в тот же аккаунт claude.ai, — увидите тот же план. Другие люди, даже если вы поделитесь ссылкой, вашего плана не видят.' : 'Сейчас план хранится только в этом браузере. Это не синхронизация: на другом устройстве плана не будет. Чтобы перенести план, сделайте экспорт здесь и импорт там. Общее хранилище включается само, когда страница открыта как артефакт claude.ai и вы вошли в аккаунт.'}</p>`;
   h += `<h2>Экспорт и импорт плана</h2><div class="acts"><button class="pri" data-a="export">Экспортировать план</button><label class="btn" for="planfile" style="margin:0;display:inline-flex;align-items:center;color:var(--ink);font-size:15px">Импортировать план из файла</label><input type="file" id="planfile" accept=".json" hidden></div><div id="exportbox"></div>`;
   h += `<h2>Правила планирования</h2><form id="setform" class="panel" style="padding:6px 20px 20px"><div class="f2"><div><label>Цель в месяц</label><input name="target" type="number" min="1" max="10" value="${esc(s.target)}"></div><div><label>Как считать цель</label><select name="mode"><option value="new"${s.mode === 'new' ? ' selected' : ''}>Пять новых рассылок</option><option value="active"${s.mode === 'active' ? ' selected' : ''}>Пять активных, включая переходящий</option></select></div>
   <div><label>Сбор к празднику начинается за, дней (общее правило)</label><input name="leadDays" type="number" min="1" max="30" value="${esc(s.leadDays || 6)}"></div><div><label>Длительность сбора-резерва в конце месяца, дней</label><input name="plannedDays" type="number" min="2" max="20" value="${esc(s.plannedDays)}"></div><div><label>Сколько дней последнего сбора в текущем месяце</label><input name="carryDays" type="number" min="1" max="10" value="${esc(s.carryDays)}"></div></div>
@@ -853,6 +863,8 @@ window.addEventListener('hashchange', () => { const h = location.hash.slice(1); 
 window.matchMedia('(min-width:761px)').addEventListener('change', () => st && render());
 renderStore();
 boot();
+if ('serviceWorker' in navigator && !window.TgApp && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => {});
+if (standalone && navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 }
 </script>
 </body>
